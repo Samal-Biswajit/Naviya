@@ -17,16 +17,11 @@ interface CourseSidebarProps {
 export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onAddCourse }: CourseSidebarProps) {
   const [newCourseTitle, setNewCourseTitle] = useState('');
 
-  const handleAddClick = () => {
+  const handleAddCourse = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (newCourseTitle.trim()) {
       onAddCourse(newCourseTitle.trim());
       setNewCourseTitle('');
-    }
-  };
-
-  const handleKeyPress = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      handleAddClick();
     }
   };
 
@@ -57,17 +52,17 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
             <h3 className="font-semibold text-base">Add New Course</h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <div className="flex gap-2">
+            <form onSubmit={handleAddCourse} className="flex gap-2">
               <Input
                 placeholder="Course title..."
                 value={newCourseTitle}
                 onChange={(e) => setNewCourseTitle(e.target.value)}
-                onKeyDown={handleKeyPress}
+                aria-label="New course title"
               />
-              <Button onClick={handleAddClick} size="icon" aria-label="Add Course">
+              <Button type="submit" size="icon" aria-label="Add Course">
                 <PlusCircle className="h-5 w-5" />
               </Button>
-            </div>
+            </form>
           </CardContent>
         </Card>
       </div>
