@@ -125,8 +125,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    const preferredView = learningProfile.informationPreference === 'listening' ? 'audio' : 'text';
-    setActiveView(preferredView);
+    // Don't automatically switch view on selection
   };
 
   useEffect(() => {
@@ -169,10 +168,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     if (event.key.toLowerCase() === 'r') {
       event.preventDefault();
       if (selectedCourse) {
-        setActiveView('audio');
         // Use a timeout to ensure the view has switched before calling readAloud
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
-        toast({ title: "View Changed", description: "Switched to Audio Summary view."});
       }
     }
     if (event.key.toLowerCase() === 'a') {
@@ -206,29 +203,17 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         isAddingCourse={isAddingCourse}
       />
       <main className="flex-1 w-2/3 relative">
-        <div className="absolute top-6 right-8 z-10 flex gap-2">
-            {learningProfile.interactionPreference === 'voice' && browserSupportsSpeechRecognition && (
-              <Button onClick={toggleListening} variant={listening ? 'destructive' : 'outline'} size="icon" aria-label={listening ? 'Stop listening' : 'Start listening'}>
-                  {listening ? <MicOff /> : <Mic />}
-              </Button>
-            )}
-            <Button onClick={() => mainContentRef.current?.readAloud()} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
-                <Volume2 />
-            </Button>
-            <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
-                <Bot className="mr-2 h-5 w-5" />
-                Ask Naviya AI
-            </Button>
-             <Button onClick={onResetProfile} variant="outline" size="icon" aria-label="Reset Profile">
-                <Settings />
-            </Button>
-        </div>
         <MainContent
           ref={mainContentRef}
           selectedCourse={selectedCourse}
           activeView={activeView}
           setActiveView={setActiveView}
           onTutorRequest={() => setIsTutorOpen(true)}
+          onResetProfile={onResetProfile}
+          isListening={listening}
+          onToggleListening={toggleListening}
+          isVoicePreference={learningProfile.interactionPreference === 'voice'}
+          browserSupportsSpeechRecognition={browserSupportsSpeechRecognition}
         />
       </main>
       <AccessibilityHub
