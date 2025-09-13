@@ -35,6 +35,12 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
   const { toast } = useToast();
 
   useEffect(() => {
+    if (isOpen && messages.length === 0 && courseTitle === 'General') {
+        setMessages([{role: 'assistant', content: 'Hello! You can ask me a general question, or select a course to ask specific questions about it.'}])
+    }
+  }, [isOpen, messages.length, courseTitle]);
+
+  useEffect(() => {
     const loadVoices = () => {
       const availableVoices = window.speechSynthesis.getVoices();
       setVoices(availableVoices);
@@ -69,7 +75,10 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
     } catch (error) {
       console.error("Error asking AI tutor:", error);
       toast({ variant: 'destructive', title: 'AI Error', description: 'Could not get a response from the AI tutor.' });
-      setMessages((prev) => prev.slice(0, -1)); // Remove user message on error
+      const lastMessage = messages[messages.length-1];
+      if (lastMessage.role === 'user') {
+        setMessages((prev) => prev.slice(0, -1)); // Remove user message on error if it was the last one
+      }
     } finally {
       setIsLoading(false);
     }
@@ -86,21 +95,26 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
     const voice = voices.find(v => v.name === selectedVoice);
     if (voice) utterance.voice = voice;
 
+    let wordIndex = 0;
+    const words = text.split(/\s+/);
+    
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        const spokenText = text.substring(0, event.charIndex);
-        const spokenWords = spokenText.trim().split(/\s+/).length;
-        setTtsState(s => ({ ...s, highlightedWord: spokenText.trim() ? spokenWords -1: 0 }));
+          setTtsState(s => ({ ...s, highlightedWord: wordIndex }));
+          wordIndex++;
       }
     };
-    utterance.onend = () => setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
+
+    utterance.onend = () => {
+      setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
+    }
     utterance.onerror = () => {
       toast({ variant: "destructive", title: "Speech Error", description: "Could not read the text aloud." });
       setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
     }
 
     setTtsState({ isPlaying: true, content: text, highlightedWord: -1 });
-    window.speechSynthesis.cancel();
+    window.speechSynthesis.cancel(); // Stop any previous speech
     window.speechSynthesis.speak(utterance);
   };
   
@@ -124,7 +138,9 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
             <Sparkles className="text-accent" />
             Ask Naviya AI
           </DialogTitle>
-          <DialogDescription>Your personal tutor for "{courseTitle}"</DialogDescription>
+          <DialogDescription>
+            {courseTitle !== 'General' ? `Your personal tutor for "${courseTitle}"` : 'Your personal AI assistant'}
+          </DialogDescription>
         </DialogHeader>
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="p-4 space-y-6">

@@ -13,7 +13,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const AskAiTutorInputSchema = z.object({
-  courseTitle: z.string().describe('The title of the course.'),
+  courseTitle: z.string().describe('The title of the course. If "General", the user is not in a specific course.'),
   userQuestion: z.string().describe('The user\u2019s question about the course material.'),
 });
 export type AskAiTutorInput = z.infer<typeof AskAiTutorInputSchema>;
@@ -35,9 +35,15 @@ const askAiTutorPrompt = ai.definePrompt({
   output: {
     schema: AskAiTutorOutputSchema,
   },
-  prompt: `You are an AI tutor helping a student understand course material.
+  prompt: `You are an AI tutor helping a student.
 
-  The student is currently studying "{{courseTitle}}".
+  {{#if courseTitle}}
+    {{#if (eq courseTitle "General")}}
+      The student is asking a general question.
+    {{else}}
+      The student is currently studying "{{courseTitle}}".
+    {{/if}}
+  {{/if}}
 
   Here is the student's question: {{userQuestion}}
 

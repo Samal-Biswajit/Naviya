@@ -8,12 +8,16 @@ import MainContent from './main-content';
 import type { MainContentHandle } from './main-content';
 import AccessibilityHub from './accessibility-hub';
 import { useToast } from '@/hooks/use-toast';
+import { Button } from './ui/button';
+import { Bot } from 'lucide-react';
+import AiTutorModal from './ai-tutor-modal';
 
 
 export default function NaviyaApp() {
   const [courses, setCourses] = useState<Course[]>(coursesData);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeView, setActiveView] = useState<'text' | 'slides' | 'audio'>('text');
+  const [isTutorOpen, setIsTutorOpen] = useState(false);
   const { toast } = useToast();
 
   const [isHighContrast, setIsHighContrast] = useState(false);
@@ -64,7 +68,7 @@ export default function NaviyaApp() {
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     // Ignore key events from inputs, textareas, etc.
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || document.querySelector('[role="dialog"]')) {
       return;
     }
     
@@ -81,6 +85,10 @@ export default function NaviyaApp() {
         setActiveView('audio');
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
       }
+    }
+    if (event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      setIsTutorOpen(true);
     }
   }, [selectedCourse, toast]);
 
@@ -99,12 +107,21 @@ export default function NaviyaApp() {
         onSelectCourse={handleSelectCourse}
         onAddCourse={handleAddCourse}
       />
-      <main className="flex-1 w-2/3">
+      <main className="flex-1 w-2/3 relative">
+        <div className="absolute top-6 right-8 z-10 flex gap-2">
+            {!selectedCourse && (
+                <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
+                    <Bot className="mr-2 h-5 w-5" />
+                    Ask Naviya AI
+                </Button>
+            )}
+        </div>
         <MainContent
           ref={mainContentRef}
           selectedCourse={selectedCourse}
           activeView={activeView}
           setActiveView={setActiveView}
+          onTutorRequest={() => setIsTutorOpen(true)}
         />
       </main>
       <AccessibilityHub
@@ -112,6 +129,11 @@ export default function NaviyaApp() {
         setIsHighContrast={setIsHighContrast}
         isLargeText={isLargeText}
         setIsLargeText={setIsLargeText}
+      />
+      <AiTutorModal 
+        isOpen={isTutorOpen} 
+        onOpenChange={setIsTutorOpen} 
+        courseTitle={selectedCourse?.title || "General"} 
       />
     </div>
   );

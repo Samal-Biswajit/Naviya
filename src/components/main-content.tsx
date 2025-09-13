@@ -14,14 +14,14 @@ interface MainContentProps {
   selectedCourse: Course | null;
   activeView: 'text' | 'slides' | 'audio';
   setActiveView: (view: 'text' | 'slides' | 'audio') => void;
+  onTutorRequest: () => void;
 }
 
 export type MainContentHandle = {
   readAloud: () => void;
 };
 
-const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedCourse, activeView, setActiveView }, ref) => {
-  const [isTutorOpen, setIsTutorOpen] = useState(false);
+const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedCourse, activeView, setActiveView, onTutorRequest }, ref) => {
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
@@ -64,7 +64,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
 
   useImperativeHandle(ref, () => ({
     readAloud: () => {
-      if (audioState !== 'playing') {
+      if (audioState !== 'playing' && selectedCourse) {
         handleListenClick();
       }
     },
@@ -81,7 +81,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey.</p>
+            <p className="text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey, or ask Naviya a general question.</p>
           </CardContent>
         </Card>
       </div>
@@ -94,12 +94,12 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
         <div className="flex justify-between items-start mb-6 gap-4">
           <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>
           <div className="flex gap-2">
-            <Button onClick={handleListenClick} className="shrink-0" variant="outline" disabled={audioState === 'loading'}>
+            <Button onClick={handleListenClick} className="shrink-0" variant="outline" disabled={audioState === 'loading' || !selectedCourse}>
               {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
               {audioState !== 'loading' && <Volume2 className="mr-2 h-5 w-5" />}
               {audioState === 'loading' ? 'Reading...' : 'Read Aloud'}
             </Button>
-            <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
+            <Button onClick={onTutorRequest} className="shrink-0">
               <Bot className="mr-2 h-5 w-5" />
               Ask Naviya AI
             </Button>
@@ -146,7 +146,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
               <CardContent className="flex flex-col items-center justify-center gap-4 p-8">
                 <Mic className="h-16 w-16 text-primary" />
                 <p className="text-muted-foreground italic max-w-prose">"{selectedCourse.audioSummaryText}"</p>
-                <Button onClick={handleListenClick} size="lg" className="min-w-[200px] bg-accent hover:bg-accent/90 text-accent-foreground">
+                <Button onClick={handleListenClick} size="lg" className="min-w-[200px] bg-accent hover:bg-accent/90 text-accent-foreground" disabled={!selectedCourse}>
                   {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
                   {audioState !== 'loading' && audioState === 'playing' && <Square className="mr-2 h-5 w-5" />}
                   {audioState !== 'loading' && audioState !== 'playing' && <Play className="mr-2 h-5 w-5" />}
@@ -156,7 +156,6 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
             </Card>
           </TabsContent>
         </Tabs>
-        <AiTutorModal isOpen={isTutorOpen} onOpenChange={setIsTutorOpen} courseTitle={selectedCourse.title} />
       </div>
     </ScrollArea>
   );
