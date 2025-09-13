@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import 'regenerator-runtime/runtime';
+import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Bot, User, Volume2, Loader2, Send, CornerDownLeft, Sparkles, StopCircle } from 'lucide-react';
+import { Bot, User, Volume2, Loader2, Send, Sparkles, StopCircle, Mic, MicOff } from 'lucide-react';
 import { askAiTutor } from '@/ai/flows/ask-ai-tutor';
 import { useToast } from '@/hooks/use-toast';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
 type Message = {
@@ -33,12 +35,40 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  
+  const {
+    transcript,
+    listening,
+    resetTranscript,
+    browserSupportsSpeechRecognition
+  } = useSpeechRecognition();
 
   useEffect(() => {
     if (isOpen && messages.length === 0 && courseTitle === 'General') {
         setMessages([{role: 'assistant', content: 'Hello! You can ask me a general question, or select a course to ask specific questions about it.'}])
     }
   }, [isOpen, messages.length, courseTitle]);
+
+  useEffect(() => {
+    if (!browserSupportsSpeechRecognition && isOpen) {
+      toast({ variant: 'destructive', title: 'Unsupported Browser', description: 'Voice commands are not supported in this browser.'})
+    }
+  }, [browserSupportsSpeechRecognition, isOpen, toast]);
+
+  useEffect(() => {
+    if (transcript) {
+      setUserInput(transcript);
+    }
+  }, [transcript]);
+
+  useEffect(() => {
+    // When the modal is closed, stop listening
+    if (!isOpen) {
+      SpeechRecognition.stopListening();
+      resetTranscript();
+    }
+  }, [isOpen, resetTranscript]);
+
 
   useEffect(() => {
     const loadVoices = () => {
@@ -62,6 +92,9 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
 
   const handleSendMessage = async () => {
     if (!userInput.trim() || isLoading) return;
+
+    SpeechRecognition.stopListening();
+    resetTranscript();
 
     const newUserMessage: Message = { role: 'user', content: userInput };
     setMessages((prev) => [...prev, newUserMessage]);
@@ -96,12 +129,13 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
     if (voice) utterance.voice = voice;
 
     let wordIndex = 0;
-    const words = text.split(/\s+/);
     
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
+          // This is a rough estimation of word highlighting
+          const textUpToChar = text.substring(0, event.charIndex);
+          wordIndex = textUpToChar.split(/\s+/).length - 1;
           setTtsState(s => ({ ...s, highlightedWord: wordIndex }));
-          wordIndex++;
       }
     };
 
@@ -128,6 +162,15 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
       ));
     }
     return message.content;
+  };
+  
+  const toggleListening = () => {
+    if (listening) {
+      SpeechRecognition.stopListening();
+    } else {
+      resetTranscript();
+      SpeechRecognition.startListening({ continuous: true });
+    }
   };
 
   return (
@@ -192,15 +235,24 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
             </Select>
             <div className="relative w-full">
               <Input
-                placeholder="Ask a follow-up question..."
+                placeholder="Ask a question or describe what you need help with..."
                 value={userInput}
                 onChange={(e) => setUserInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
                 disabled={isLoading}
               />
-              <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={handleSendMessage} disabled={isLoading}>
-                <Send className="h-4 w-4" />
-              </Button>
+              <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                {browserSupportsSpeechRecognition && (
+                    <Button type="button" size="icon" variant={listening ? 'destructive' : 'ghost'} className="h-8 w-8" onClick={toggleListening} disabled={isLoading}>
+                      {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                      <span className="sr-only">{listening ? 'Stop listening' : 'Start listening'}</span>
+                    </Button>
+                )}
+                <Button type="submit" size="icon" className="h-8 w-8" onClick={handleSendMessage} disabled={isLoading || !userInput.trim()}>
+                    <Send className="h-4 w-4" />
+                    <span className="sr-only">Send</span>
+                </Button>
+              </div>
             </div>
           </div>
         </DialogFooter>
