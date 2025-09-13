@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useState, useRef } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Bot, User, Volume2, Loader2, Send, CornerDownLeft, Sparkles, StopCircle } from 'lucide-react';
+import { askAiTutor } from '@/ai/flows/ask-ai-tutor';
+import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+
+type Message = {
+  role: 'user' | 'assistant';
+  content: string;
+};
+
+interface AiTutorModalProps {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  courseTitle: string;
+}
+
+export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTutorModalProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [userInput, setUserInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<string>('');
+  const [ttsState, setTtsState] = useState<{ isPlaying: boolean, content: string, highlightedSentence: number }>({ isPlaying: false, content: '', highlightedSentence: -1 });
+
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const loadVoices = () => {
+      const availableVoices = window.speechSynthesis.getVoices();
+      setVoices(availableVoices);
+      if (availableVoices.length > 0) {
+        const defaultVoice = availableVoices.find(v => v.lang.startsWith('en') && v.default) || availableVoices[0];
+        setSelectedVoice(defaultVoice.name);
+      }
+    };
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+    return () => { window.speechSynthesis.onvoiceschanged = null; };
+  }, []);
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+    }
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!userInput.trim() || isLoading) return;
+
+    const newUserMessage: Message = { role: 'user', content: userInput };
+    setMessages((prev) => [...prev, newUserMessage]);
+    setUserInput('');
+    setIsLoading(true);
+
+    try {
+      const { answer } = await askAiTutor({ courseTitle, userQuestion: userInput });
+      const newAiMessage: Message = { role: 'assistant', content: answer };
+      setMessages((prev) => [...prev, newAiMessage]);
+    } catch (error) {
+      console.error("Error asking AI tutor:", error);
+      toast({ variant: 'destructive', title: 'AI Error', description: 'Could not get a response from the AI tutor.' });
+      setMessages((prev) => prev.slice(0, -1)); // Remove user message on error
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReadAloud = (text: string) => {
+    if (ttsState.isPlaying && ttsState.content === text) {
+      window.speechSynthesis.cancel();
+      setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+      return;
+    }
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = voices.find(v => v.name === selectedVoice);
+    if (voice) utterance.voice = voice;
+
+    utterance.onboundary = (event) => {
+      if (event.name === 'sentence') {
+        const spokenText = text.substring(0, event.charIndex + event.charLength);
+        const spokenSentences = spokenText.match(/[^.!?\n]+[.!?\n]+/g) || [];
+        setTtsState(s => ({ ...s, highlightedSentence: spokenSentences.length - 1 }));
+      }
+    };
+    utterance.onend = () => setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+    utterance.onerror = () => {
+      toast({ variant: "destructive", title: "Speech Error", description: "Could not read the text aloud." });
+      setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+    }
+
+    setTtsState({ isPlaying: true, content: text, highlightedSentence: -1 });
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
+  
+  const renderMessageContent = (message: Message) => {
+    if (ttsState.isPlaying && ttsState.content === message.content) {
+      const sentences = message.content.match(/[^.!?\n]+[.!?\n]+/g) || [message.content];
+      return sentences.map((sentence, index) => (
+        <span key={index} className={cn(index === ttsState.highlightedSentence && 'bg-primary/20 rounded')}>
+          {sentence}
+        </span>
+      ));
+    }
+    return message.content;
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="p-4 border-b">
+          <DialogTitle className="flex items-center gap-2 text-xl">
+            <Sparkles className="text-accent" />
+            Ask Naviya AI
+          </DialogTitle>
+          <DialogDescription>Your personal tutor for "{courseTitle}"</DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <div className="p-4 space-y-6">
+            {messages.map((message, index) => (
+              <div key={index} className={cn('flex items-start gap-3', message.role === 'user' ? 'justify-end' : '')}>
+                {message.role === 'assistant' && (
+                  <Avatar className="w-8 h-8 border-2 border-primary">
+                    <AvatarFallback className="bg-primary text-primary-foreground"><Bot size={18}/></AvatarFallback>
+                  </Avatar>
+                )}
+                <div className={cn('max-w-md rounded-lg p-3 text-sm', message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
+                  <p className="leading-relaxed">{renderMessageContent(message)}</p>
+                  {message.role === 'assistant' && (
+                    <Button variant="ghost" size="icon" className="w-7 h-7 mt-2" onClick={() => handleReadAloud(message.content)}>
+                        {ttsState.isPlaying && ttsState.content === message.content ? <StopCircle className="w-4 h-4 text-accent" /> : <Volume2 className="w-4 h-4" />}
+                    </Button>
+                  )}
+                </div>
+                 {message.role === 'user' && (
+                  <Avatar className="w-8 h-8">
+                    <AvatarFallback><User size={18}/></AvatarFallback>
+                  </Avatar>
+                )}
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex items-start gap-3">
+                <Avatar className="w-8 h-8 border-2 border-primary">
+                   <AvatarFallback className="bg-primary text-primary-foreground"><Bot size={18}/></AvatarFallback>
+                </Avatar>
+                <div className="bg-secondary rounded-lg p-3 flex items-center">
+                    <Loader2 className="w-5 h-5 animate-spin"/>
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+        <DialogFooter className="p-4 border-t gap-2 sm:gap-0">
+          <div className="flex-1 flex gap-2 items-center">
+             <Select value={selectedVoice} onValueChange={setSelectedVoice}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Select a voice" />
+              </SelectTrigger>
+              <SelectContent>
+                {voices.map(voice => (
+                  <SelectItem key={voice.name} value={voice.name}>{voice.name} ({voice.lang})</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="relative w-full">
+              <Input
+                placeholder="Ask a follow-up question..."
+                value={userInput}
+                onChange={(e) => setUserInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                disabled={isLoading}
+              />
+              <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={handleSendMessage} disabled={isLoading}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

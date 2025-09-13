@@ -1,0 +1,159 @@
+'use client';
+import { forwardRef, useImperativeHandle, useState, useRef } from 'react';
+import type { Course } from '@/lib/course-data';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BrainCircuit, Loader2, Play, Bot, Mic, Square } from 'lucide-react';
+import AiTutorModal from './ai-tutor-modal';
+import { useToast } from '@/hooks/use-toast';
+import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
+import { ScrollArea } from './ui/scroll-area';
+
+interface MainContentProps {
+  selectedCourse: Course | null;
+  activeView: 'text' | 'slides' | 'audio';
+  setActiveView: (view: 'text' | 'slides' | 'audio') => void;
+}
+
+export type MainContentHandle = {
+  readAloud: () => void;
+};
+
+const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedCourse, activeView, setActiveView }, ref) => {
+  const [isTutorOpen, setIsTutorOpen] = useState(false);
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { toast } = useToast();
+
+  const handleListenClick = async () => {
+    if (audioState === 'playing') {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      setAudioState('idle');
+      return;
+    }
+
+    if (audioState === 'loading' || !selectedCourse) return;
+
+    setAudioState('loading');
+    try {
+      const { audioSummary } = await generateAudioSummary({ text: selectedCourse.audioSummaryText });
+      const audio = new Audio(audioSummary);
+      audioRef.current = audio;
+      audio.play();
+      setAudioState('playing');
+      toast({ title: "Audio is playing", description: "Summary is being read aloud." });
+
+      const onEnd = () => {
+        setAudioState('idle');
+        audioRef.current = null;
+        audio.removeEventListener('ended', onEnd);
+      };
+      audio.addEventListener('ended', onEnd);
+    } catch (error) {
+      console.error('Error generating audio summary:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Audio Error',
+        description: 'Could not generate or play audio summary.',
+      });
+      setAudioState('idle');
+    }
+  };
+
+  useImperativeHandle(ref, () => ({
+    readAloud: () => {
+      if (audioState !== 'playing') {
+        handleListenClick();
+      }
+    },
+  }));
+
+  if (!selectedCourse) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <Card className="w-full max-w-2xl text-center shadow-lg border-2 border-dashed">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold font-headline flex items-center justify-center gap-3">
+              <BrainCircuit className="h-10 w-10 text-primary" />
+              Welcome to Naviya
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <ScrollArea className="h-screen">
+      <div className="p-6 md:p-8">
+        <div className="flex justify-between items-start mb-6 gap-4">
+          <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>
+          <Button onClick={() => setIsTutorOpen(true)} variant="outline" className="border-accent text-accent-foreground hover:bg-accent/10 hover:text-accent-foreground shrink-0">
+            <Bot className="mr-2 h-5 w-5" />
+            Ask Naviya AI
+          </Button>
+        </div>
+
+        <Tabs value={activeView} onValueChange={(value) => setActiveView(value as any)} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="text">Full Text</TabsTrigger>
+            <TabsTrigger value="slides">Simplified Slides</TabsTrigger>
+            <TabsTrigger value="audio">Audio Summary</TabsTrigger>
+          </TabsList>
+          <TabsContent value="text" className="mt-4">
+            <Card>
+              <CardContent className="p-6 text-base leading-relaxed text-foreground/90">
+                {selectedCourse.fullText}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="slides" className="mt-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {selectedCourse.slidesContent.map((slide, index) => (
+                <Card key={index} className="flex flex-col">
+                  <CardHeader>
+                    <CardTitle>{slide.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-grow">
+                    <ul className="list-disc space-y-2 pl-5 text-foreground/90">
+                      {slide.points.map((point, pIndex) => (
+                        <li key={pIndex}>{point}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+          <TabsContent value="audio" className="mt-4">
+            <Card className="text-center">
+              <CardHeader>
+                <CardTitle>Audio Summary</CardTitle>
+                <CardDescription>Listen to a short summary of the course content.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col items-center justify-center gap-4 p-8">
+                <Mic className="h-16 w-16 text-primary" />
+                <p className="text-muted-foreground italic max-w-prose">"{selectedCourse.audioSummaryText}"</p>
+                <Button onClick={handleListenClick} size="lg" className="min-w-[200px] bg-accent hover:bg-accent/90 text-accent-foreground">
+                  {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                  {audioState !== 'loading' && audioState === 'playing' && <Square className="mr-2 h-5 w-5" />}
+                  {audioState !== 'loading' && audioState !== 'playing' && <Play className="mr-2 h-5 w-5" />}
+                  {audioState === 'loading' ? 'Generating...' : audioState === 'playing' ? 'Stop' : 'Play Summary'}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+        <AiTutorModal isOpen={isTutorOpen} onOpenChange={setIsTutorOpen} courseTitle={selectedCourse.title} />
+      </div>
+    </ScrollArea>
+  );
+});
+MainContent.displayName = 'MainContent';
+
+export default MainContent;
