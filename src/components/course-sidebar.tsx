@@ -65,19 +65,29 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleCoursesKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const newIndex = Math.min(focusedIndex + 1, courses.length - 1);
-      setFocusedIndex(newIndex);
-      courseButtonRefs.current[newIndex]?.focus();
+      if (newIndex !== focusedIndex) {
+        setFocusedIndex(newIndex);
+        courseButtonRefs.current[newIndex]?.focus();
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       const newIndex = Math.max(focusedIndex - 1, 0);
-      setFocusedIndex(newIndex);
-      courseButtonRefs.current[newIndex]?.focus();
+       if (newIndex !== focusedIndex) {
+        setFocusedIndex(newIndex);
+        courseButtonRefs.current[newIndex]?.focus();
+      }
     }
   };
+  
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      newCourseInputRef.current?.blur();
+    }
+  }
 
   return (
     <aside className="w-full flex-shrink-0 border-r bg-secondary/30 p-4 flex flex-col h-screen">
@@ -86,7 +96,7 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
       </button>
       <ScrollArea className="flex-grow mb-4">
-        <div className="space-y-2 pr-4" onKeyDown={handleKeyDown}>
+        <div className="space-y-2 pr-4" onKeyDown={handleCoursesKeyDown}>
           <div className="px-2 flex justify-between items-center my-2">
             <h2 className="text-lg font-semibold tracking-tight">Courses</h2>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -120,6 +130,7 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
                 placeholder="Enter a topic, e.g., 'Quantum Physics'"
                 value={newCourseTitle}
                 onChange={(e) => setNewCourseTitle(e.target.value)}
+                onKeyDown={handleInputKeyDown}
                 aria-label="New course title"
                 disabled={isAddingCourse}
               />
