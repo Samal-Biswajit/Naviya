@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import type { LearningProfile } from '@/lib/learning-profile';
@@ -98,7 +99,7 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
            <Progress value={(currentStep + 1) / totalSteps * 100} className="w-full mb-8 h-3" />
         </div>
         
-        <CardContent className="relative h-[260px]">
+        <CardContent className="relative h-[280px]">
           <AnimatePresence initial={false} custom={direction}>
             <StepWrapper
               key={currentStep}
