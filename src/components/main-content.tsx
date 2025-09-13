@@ -1,5 +1,6 @@
+
 'use client';
-import { forwardRef, useImperativeHandle, useState, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,11 +26,20 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
+  
+  // Stop audio when component unmounts or selected course changes
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, [selectedCourse]);
+
 
   const handleListenClick = async () => {
     if (audioState === 'playing') {
       audioRef.current?.pause();
-      audioRef.current = null;
       setAudioState('idle');
       return;
     }
@@ -47,8 +57,10 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
 
       const onEnd = () => {
         setAudioState('idle');
-        audioRef.current = null;
-        audio.removeEventListener('ended', onEnd);
+        if (audioRef.current) {
+          audioRef.current.removeEventListener('ended', onEnd);
+          audioRef.current = null;
+        }
       };
       audio.addEventListener('ended', onEnd);
     } catch (error) {
@@ -64,9 +76,9 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
 
   useImperativeHandle(ref, () => ({
     readAloud: () => {
-      if (audioState !== 'playing' && selectedCourse) {
-        handleListenClick();
-      }
+       if (audioState !== 'playing' && selectedCourse) {
+         handleListenClick();
+       }
     },
   }));
 
@@ -99,7 +111,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
               {audioState !== 'loading' && <Volume2 className="mr-2 h-5 w-5" />}
               {audioState === 'loading' ? 'Reading...' : 'Read Aloud'}
             </Button>
-            <Button onClick={onTutorRequest} className="shrink-0">
+            <Button onClick={onTutorRequest} className="shrink-0 hidden">
               <Bot className="mr-2 h-5 w-5" />
               Ask Naviya AI
             </Button>
