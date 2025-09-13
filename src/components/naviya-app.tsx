@@ -75,8 +75,12 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         initialView = 'text';
     }
     setActiveView(initialView);
-
-  }, [learningProfile]);
+    if ((learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst') && courses.length > 0) {
+      if (selectedCourse) {
+        setTimeout(() => mainContentRef.current?.readAloud(), 100);
+      }
+    }
+  }, [learningProfile, selectedCourse]);
   
 
   const handleAddCourse = async (title: string) => {
@@ -125,7 +129,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    // Don't automatically switch view on selection
+    const newView = learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst' ? 'audio' : 'text';
+    setActiveView(newView);
   };
 
   useEffect(() => {
@@ -169,6 +174,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       event.preventDefault();
       if (selectedCourse) {
         // Use a timeout to ensure the view has switched before calling readAloud
+        setActiveView('audio');
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
       }
     }
@@ -199,15 +205,15 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex h-screen bg-background text-foreground">
       <AnimatePresence>
         {!isZenMode && (
-          <motion.div
-            initial={{ width: 0, opacity: 0, padding: 0 }}
-            animate={{ width: 'auto', opacity: 1, padding: '' }}
-            exit={{ width: 0, opacity: 0, padding: 0 }}
+          <motion.aside
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 380, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="overflow-hidden"
+            className="flex-shrink-0 overflow-hidden"
           >
             <CourseSidebar
               courses={courses}
@@ -216,10 +222,10 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
               onAddCourse={handleAddCourse}
               isAddingCourse={isAddingCourse}
             />
-          </motion.div>
+          </motion.aside>
         )}
       </AnimatePresence>
-      <main className="flex-1 w-2/3 relative">
+      <main className="flex-1 flex-grow relative">
         <MainContent
           ref={mainContentRef}
           selectedCourse={selectedCourse}

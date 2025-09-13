@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import type { Course } from '@/lib/course-data';
@@ -27,7 +28,7 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
   };
 
   return (
-    <aside className="w-1/3 max-w-[380px] flex-shrink-0 border-r bg-secondary/30 p-4 flex flex-col h-screen">
+    <aside className="w-full flex-shrink-0 border-r bg-secondary/30 p-4 flex flex-col h-screen">
       <div className="p-2 mb-4">
         <h1 className="text-4xl font-black text-primary font-headline">Naviya</h1>
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
