@@ -11,19 +11,35 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
 import { Bot } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
+import type { LearningProfile } from '@/lib/learning-profile';
 
+interface NaviyaAppProps {
+  learningProfile: LearningProfile;
+}
 
-export default function NaviyaApp() {
+export default function NaviyaApp({ learningProfile }: NaviyaAppProps) {
   const [courses, setCourses] = useState<Course[]>(coursesData);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeView, setActiveView] = useState<'text' | 'slides' | 'audio'>('text');
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const { toast } = useToast();
 
-  const [isHighContrast, setIsHighContrast] = useState(false);
-  const [isLargeText, setIsLargeText] = useState(false);
+  const [isHighContrast, setIsHighContrast] = useState(learningProfile.visualPreference === 'highContrast');
+  const [isLargeText, setIsLargeText] = useState(learningProfile.visualPreference === 'largeText');
   
   const mainContentRef = useRef<MainContentHandle>(null);
+
+  useEffect(() => {
+    switch (learningProfile.informationPreference) {
+      case 'audio':
+        setActiveView('audio');
+        break;
+      case 'reading':
+      default:
+        setActiveView('text');
+        break;
+    }
+  }, [learningProfile.informationPreference]);
 
   const handleAddCourse = (title: string) => {
     const newCourse: Course = {
@@ -45,7 +61,8 @@ export default function NaviyaApp() {
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    setActiveView('text');
+    // Reset view based on preference when a new course is selected
+    setActiveView(learningProfile.informationPreference === 'audio' ? 'audio' : 'text');
   };
 
   useEffect(() => {
@@ -109,12 +126,10 @@ export default function NaviyaApp() {
       />
       <main className="flex-1 w-2/3 relative">
         <div className="absolute top-6 right-8 z-10 flex gap-2">
-            {!selectedCourse && (
-                <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
-                    <Bot className="mr-2 h-5 w-5" />
-                    Ask Naviya AI
-                </Button>
-            )}
+            <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
+                <Bot className="mr-2 h-5 w-5" />
+                Ask Naviya AI
+            </Button>
         </div>
         <MainContent
           ref={mainContentRef}
