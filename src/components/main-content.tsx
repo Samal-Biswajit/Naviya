@@ -4,7 +4,7 @@ import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BrainCircuit, Loader2, Play, Bot, Mic, Square } from 'lucide-react';
+import { BrainCircuit, Loader2, Play, Bot, Mic, Square, Volume2 } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
 import { useToast } from '@/hooks/use-toast';
 import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
@@ -93,10 +93,17 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
       <div className="p-6 md:p-8">
         <div className="flex justify-between items-start mb-6 gap-4">
           <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>
-          <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
-            <Bot className="mr-2 h-5 w-5" />
-            Ask Naviya AI
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleListenClick} className="shrink-0" variant="outline" disabled={audioState === 'loading'}>
+              {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+              {audioState !== 'loading' && <Volume2 className="mr-2 h-5 w-5" />}
+              {audioState === 'loading' ? 'Reading...' : 'Read Aloud'}
+            </Button>
+            <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
+              <Bot className="mr-2 h-5 w-5" />
+              Ask Naviya AI
+            </Button>
+          </div>
         </div>
 
         <Tabs value={activeView} onValueChange={(value) => setActiveView(value as any)} className="w-full">
