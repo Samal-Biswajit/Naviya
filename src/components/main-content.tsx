@@ -9,6 +9,7 @@ import { BrainCircuit, Loader2, Play, Bot, Mic, Square, Volume2, MicOff, Setting
 import { useToast } from '@/hooks/use-toast';
 import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
 import { ScrollArea } from './ui/scroll-area';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface MainContentProps {
   selectedCourse: Course | null;
@@ -47,6 +48,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
       if (audioRef.current) {
         audioRef.current.pause();
       }
+      setAudioState('idle');
     };
   }, [selectedCourse]);
 
@@ -71,7 +73,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
     if (audioState === 'loading' || !selectedCourse) return;
     
     // If audio is already loaded and paused, just play it
-    if (audioRef.current) {
+    if (audioRef.current && audioRef.current.src) {
       audioRef.current.play();
       setAudioState('playing');
       return;
@@ -88,10 +90,6 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
 
       const onEnd = () => {
         setAudioState('idle');
-        if (audioRef.current) {
-          audioRef.current.removeEventListener('ended', onEnd);
-          // Don't nullify audioRef, so we can replay it
-        }
       };
       audio.addEventListener('ended', onEnd);
     } catch (error) {
@@ -142,9 +140,22 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
           </div>
           <div className="flex gap-2 items-center flex-shrink-0">
              {isVoicePreference && browserSupportsSpeechRecognition && (
-              <Button onClick={onToggleListening} variant={isListening ? 'destructive' : 'outline'} size="icon" aria-label={isListening ? 'Stop listening' : 'Start listening'}>
-                  {isListening ? <MicOff /> : <Mic />}
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button onClick={onToggleListening} variant={isListening ? 'destructive' : 'outline'} size="icon" aria-label={isListening ? 'Stop listening' : 'Start listening'}>
+                        {isListening ? <MicOff /> : <Mic />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p className="font-medium">Voice Commands</p>
+                    <ul className="list-disc list-inside text-xs text-muted-foreground">
+                      <li>"Read aloud"</li>
+                      <li>"Open tutor"</li>
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
             <Button onClick={handlePrimaryListenClick} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
                 <Volume2 />
