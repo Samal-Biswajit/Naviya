@@ -38,11 +38,7 @@ const askAiTutorPrompt = ai.definePrompt({
   prompt: `You are an AI tutor helping a student.
 
   {{#if courseTitle}}
-    {{#if (eq courseTitle "General")}}
-      The student is asking a general question.
-    {{else}}
-      The student is currently studying "{{courseTitle}}".
-    {{/if}}
+    The student is currently in the context of "{{courseTitle}}". If the title is "General", it means they are not in a specific course.
   {{/if}}
 
   Here is the student's question: {{userQuestion}}
