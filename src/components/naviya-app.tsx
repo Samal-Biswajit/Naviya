@@ -15,6 +15,7 @@ import { Bot, Mic, MicOff, Settings } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
 import type { LearningProfile } from '@/lib/learning-profile';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
+import { generateCourseContent } from '@/ai/flows/generate-course-content';
 
 interface NaviyaAppProps {
   learningProfile: LearningProfile;
@@ -26,6 +27,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeView, setActiveView] = useState<'text' | 'slides' | 'audio'>('text');
   const [isTutorOpen, setIsTutorOpen] = useState(false);
+  const [isAddingCourse, setIsAddingCourse] = useState(false);
   const { toast } = useToast();
 
   const [isHighContrast, setIsHighContrast] = useState(false);
@@ -77,22 +79,48 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   }, [learningProfile]);
   
 
-  const handleAddCourse = (title: string) => {
-    const newCourse: Course = {
-      id: String(Date.now()),
-      title: title,
-      fullText: 'This is a new course. Add your full text content here.',
-      slidesContent: [
-        {
-          title: 'New Slide',
-          points: ['Add your simplified points for this new course.'],
-        },
-      ],
-      audioSummaryText: 'Add your audio summary script here.',
-    };
-    setCourses([...courses, newCourse]);
-    setSelectedCourse(newCourse);
-    setActiveView('text');
+  const handleAddCourse = async (title: string) => {
+    if (!title) {
+        toast({
+            variant: 'destructive',
+            title: 'Title Required',
+            description: 'Please enter a title for the new course.',
+        });
+        return;
+    }
+
+    setIsAddingCourse(true);
+    toast({
+        title: 'Generating Course...',
+        description: 'Naviya AI is creating your new course. This may take a moment.',
+    });
+    
+    try {
+        const generatedContent = await generateCourseContent({ title });
+
+        const newCourse: Course = {
+            id: String(Date.now()),
+            title: title,
+            ...generatedContent,
+        };
+        
+        setCourses(prevCourses => [...prevCourses, newCourse]);
+        setSelectedCourse(newCourse);
+        setActiveView('text');
+        toast({
+            title: 'Course Created!',
+            description: `Successfully generated the "${title}" course.`,
+        });
+    } catch (error) {
+        console.error("Error generating course content:", error);
+        toast({
+            variant: 'destructive',
+            title: 'AI Error',
+            description: 'Could not generate the course content. Please try again.',
+        });
+    } finally {
+        setIsAddingCourse(false);
+    }
   };
 
   const handleSelectCourse = (course: Course) => {
@@ -177,6 +205,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         selectedCourse={selectedCourse}
         onSelectCourse={handleSelectCourse}
         onAddCourse={handleAddCourse}
+        isAddingCourse={isAddingCourse}
       />
       <main className="flex-1 w-2/3 relative">
         <div className="absolute top-6 right-8 z-10 flex gap-2">

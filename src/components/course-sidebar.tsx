@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -11,16 +11,17 @@ interface CourseSidebarProps {
   courses: Course[];
   selectedCourse: Course | null;
   onSelectCourse: (course: Course) => void;
-  onAddCourse: (title: string) => void;
+  onAddCourse: (title: string) => Promise<void>;
+  isAddingCourse: boolean;
 }
 
-export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onAddCourse }: CourseSidebarProps) {
+export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onAddCourse, isAddingCourse }: CourseSidebarProps) {
   const [newCourseTitle, setNewCourseTitle] = useState('');
 
-  const handleAddCourse = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleAddCourse = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (newCourseTitle.trim()) {
-      onAddCourse(newCourseTitle.trim());
+    if (newCourseTitle.trim() && !isAddingCourse) {
+      await onAddCourse(newCourseTitle.trim());
       setNewCourseTitle('');
     }
   };
@@ -49,18 +50,24 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
       <div className="mt-auto pt-4 border-t">
         <Card>
           <CardHeader className="p-4 pb-2">
-            <h3 className="font-semibold text-base">Add New Course</h3>
+            <h3 className="font-semibold text-base">Generate New Course</h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <form onSubmit={handleAddCourse} className="flex gap-2">
+            <form onSubmit={handleAddCourse} className="flex flex-col gap-2">
               <Input
-                placeholder="Course title..."
+                placeholder="Enter a topic, e.g., 'Quantum Physics'"
                 value={newCourseTitle}
                 onChange={(e) => setNewCourseTitle(e.target.value)}
                 aria-label="New course title"
+                disabled={isAddingCourse}
               />
-              <Button type="submit" size="icon" aria-label="Add Course">
-                <PlusCircle className="h-5 w-5" />
+              <Button type="submit" aria-label="Generate Course" disabled={isAddingCourse || !newCourseTitle.trim()}>
+                {isAddingCourse ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="mr-2 h-4 w-4" />
+                )}
+                {isAddingCourse ? 'Generating...' : 'Generate Course'}
               </Button>
             </form>
           </CardContent>
