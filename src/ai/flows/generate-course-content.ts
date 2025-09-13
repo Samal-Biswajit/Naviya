@@ -24,7 +24,7 @@ const SlideSchema = z.object({
 const GenerateCourseContentOutputSchema = z.object({
   fullText: z.string().describe('A comprehensive, educational article about the course title. Should be several paragraphs long.'),
   slidesContent: z.array(SlideSchema).describe('An array of 2-4 slides that simplify the full text into key points.'),
-  audioSummaryText: z.string().describe('A short, concise summary of the most important concepts, suitable for text-to-speech.'),
+  audioSummaryText: z.string().describe('A summary of the most important concepts, suitable for text-to-speech. Should be a few sentences long.'),
 });
 export type GenerateCourseContentOutput = z.infer<typeof GenerateCourseContentOutputSchema>;
 
@@ -43,7 +43,7 @@ Course Title: "{{title}}"
 Please generate the following based on the title:
 1.  **Full Text**: A detailed and informative article explaining the topic. It should be well-structured, clear, and suitable for a student.
 2.  **Simplified Slides**: A series of 3-4 slides that break down the main concepts from the full text into digestible bullet points. Each slide should have a title and a few key points.
-3.  **Audio Summary Script**: A very brief, one or two-sentence summary of the absolute most critical information. This will be used for a text-to-speech feature.
+3.  **Audio Summary Script**: A summary of the most critical information, about 2-4 sentences long. This will be used for a text-to-speech feature.
 
 Provide the output in the requested structured format.`,
 });
