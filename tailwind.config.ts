@@ -17,7 +17,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['Nunito', 'sans-serif'],
+        body: ['var(--font-family-body)', 'Nunito', 'sans-serif'],
         headline: ['Nunito', 'sans-serif'],
         code: ['monospace'],
       },

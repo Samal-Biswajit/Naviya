@@ -56,6 +56,11 @@
   html.large-text {
     font-size: 112.5%;
   }
+
+  html.readable-font {
+    --font-family-body: Arial, sans-serif;
+    letter-spacing: 0.025em;
+  }
 }
 
 @layer base {
@@ -64,5 +69,6 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-family-body, 'Nunito', sans-serif);
   }
 }

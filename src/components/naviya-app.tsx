@@ -31,6 +31,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const [isHighContrast, setIsHighContrast] = useState(false);
   const [isLargeText, setIsLargeText] = useState(false);
+  const [isReadableFont, setIsReadableFont] = useState(false);
   const [isZenMode, setIsZenMode] = useState(false);
   
   const mainContentRef = useRef<MainContentHandle>(null);
@@ -75,12 +76,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         initialView = 'text';
     }
     setActiveView(initialView);
-    if ((learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst') && courses.length > 0) {
-      if (selectedCourse) {
-        setTimeout(() => mainContentRef.current?.readAloud(), 100);
-      }
-    }
-  }, [learningProfile, selectedCourse]);
+    
+  }, [learningProfile]);
   
 
   const handleAddCourse = async (title: string) => {
@@ -150,6 +147,15 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       html.classList.remove('large-text');
     }
   }, [isLargeText]);
+  
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isReadableFont) {
+      html.classList.add('readable-font');
+    } else {
+      html.classList.remove('readable-font');
+    }
+  }, [isReadableFont]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     // Ignore shortcuts if user is typing in an input, textarea, or a dialog is open
@@ -208,7 +214,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     <div className="flex h-screen bg-background text-foreground">
       <AnimatePresence>
         {!isZenMode && (
-          <motion.aside
+          <motion.div
             initial={{ width: 0, opacity: 0 }}
             animate={{ width: 380, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
@@ -222,7 +228,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
               onAddCourse={handleAddCourse}
               isAddingCourse={isAddingCourse}
             />
-          </motion.aside>
+          </motion.div>
         )}
       </AnimatePresence>
       <main className="flex-1 flex-grow relative">
@@ -246,6 +252,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         setIsHighContrast={setIsHighContrast}
         isLargeText={isLargeText}
         setIsLargeText={setIsLargeText}
+        isReadableFont={isReadableFont}
+        setIsReadableFont={setIsReadableFont}
       />
       <AiTutorModal 
         isOpen={isTutorOpen} 
