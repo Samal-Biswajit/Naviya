@@ -173,13 +173,17 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <Button onClick={handlePrimaryListenClick} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
-                <Volume2 />
-            </Button>
-            <Button onClick={onTutorRequest} className="shrink-0">
-                <Bot className="mr-2 h-5 w-5" />
-                Ask Naviya AI
-            </Button>
+            {selectedCourse && (
+              <>
+                <Button onClick={handlePrimaryListenClick} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
+                    <Volume2 />
+                </Button>
+                <Button onClick={onTutorRequest} className="shrink-0">
+                    <Bot className="mr-2 h-5 w-5" />
+                    Ask Naviya AI
+                </Button>
+              </>
+            )}
              <Button onClick={onResetProfile} variant="outline" size="icon" aria-label="Reset Profile">
                 <Settings />
             </Button>
