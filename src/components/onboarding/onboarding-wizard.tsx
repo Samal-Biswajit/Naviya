@@ -99,7 +99,7 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
            <Progress value={(currentStep + 1) / totalSteps * 100} className="w-full mb-8 h-3" />
         </div>
         
-        <CardContent className="relative flex items-center justify-center min-h-[280px] px-6">
+        <div className="relative flex flex-col items-center justify-center min-h-[280px] px-6">
           <AnimatePresence initial={false} custom={direction}>
             <StepWrapper
               key={currentStep}
@@ -117,9 +117,9 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
               {renderStep()}
             </StepWrapper>
           </AnimatePresence>
-        </CardContent>
+        </div>
 
-        <div className="flex justify-between p-6 bg-secondary/30 border-t">
+        <div className="flex justify-between p-6 bg-secondary/30 border-t mt-8">
           <Button variant="outline" onClick={handlePrev} disabled={currentStep === 0}>
             Previous
           </Button>
@@ -131,3 +131,5 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
     </div>
   );
 }
+
+    

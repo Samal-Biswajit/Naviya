@@ -25,6 +25,7 @@ interface MainContentProps {
   onToggleZenMode: () => void;
   audioCache: Record<string, string>;
   setAudioCache: (cache: Record<string, string>) => void;
+  onToggleSidebar?: () => void;
 }
 
 export type MainContentHandle = {
@@ -44,7 +45,8 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   isZenMode,
   onToggleZenMode,
   audioCache,
-  setAudioCache
+  setAudioCache,
+  onToggleSidebar
 }, ref) => {
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -134,16 +136,16 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   }));
 
   const WelcomeCard = () => (
-    <div className="flex h-full items-center justify-center p-8">
+    <div className="flex h-full items-center justify-center p-4 sm:p-8">
       <Card className="w-full max-w-2xl text-center shadow-lg border-2 border-dashed">
         <CardHeader>
-          <CardTitle className="text-3xl font-bold font-headline flex items-center justify-center gap-3">
-            <BrainCircuit className="h-10 w-10 text-primary" />
+          <CardTitle className="text-2xl sm:text-3xl font-bold font-headline flex items-center justify-center gap-3">
+            <BrainCircuit className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
             Welcome to Naviya
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey, or ask Naviya a general question.</p>
+          <p className="text-base sm:text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey, or ask Naviya a general question.</p>
            <Button onClick={onTutorRequest} className="shrink-0 mt-6">
             <Bot className="mr-2 h-5 w-5" />
             Ask Naviya AI
@@ -155,13 +157,16 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
 
   return (
     <ScrollArea className="h-screen">
-      <div className="p-6 md:p-8">
-        <div className="flex justify-between items-start mb-6 gap-4">
+      <div className="p-4 md:p-8">
+        <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
           <div className='flex items-center gap-2'>
+            <Button onClick={onToggleSidebar} variant="outline" size="icon" className="md:hidden" aria-label="Toggle Sidebar">
+                <PanelRightOpen />
+            </Button>
             <TooltipProvider>
                 <Tooltip>
                     <TooltipTrigger asChild>
-                       <Button onClick={onToggleZenMode} variant="outline" size="icon" aria-label={isZenMode ? 'Exit Zen Mode' : 'Enter Zen Mode'}>
+                       <Button onClick={onToggleZenMode} variant="outline" size="icon" className="hidden md:inline-flex" aria-label={isZenMode ? 'Exit Zen Mode' : 'Enter Zen Mode'}>
                           {isZenMode ? <PanelRightOpen /> : <PanelLeftClose />}
                        </Button>
                     </TooltipTrigger>
@@ -170,7 +175,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
                     </TooltipContent>
                 </Tooltip>
             </TooltipProvider>
-            {selectedCourse && <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>}
+            {selectedCourse && <h2 className="text-2xl md:text-4xl font-bold font-headline">{selectedCourse.title}</h2>}
           </div>
           <div className="flex gap-2 items-center flex-shrink-0">
              {isVoicePreference && browserSupportsSpeechRecognition && (
@@ -193,12 +198,19 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
             )}
             {selectedCourse && (
               <>
-                <Button onClick={handlePrimaryListenClick} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
-                    <Volume2 />
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button onClick={handlePrimaryListenClick} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
+                          <Volume2 />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Read Aloud (R)</p></TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
                 <Button onClick={onTutorRequest} className="shrink-0">
                     <Bot className="mr-2 h-5 w-5" />
-                    Ask Naviya AI <span className="text-sm font-medium text-muted-foreground ml-1">(A)</span>
+                    Ask Naviya AI <span className="text-sm font-medium text-muted-foreground ml-1 hidden md:inline">(A)</span>
                 </Button>
               </>
             )}
@@ -212,19 +224,19 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
           <>
             <Tabs value={activeView} onValueChange={(value) => setActiveView(value as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="text">Full Text (T)</TabsTrigger>
-                <TabsTrigger value="slides">Simplified Slides (S)</TabsTrigger>
-                <TabsTrigger value="audio">Audio Summary (R)</TabsTrigger>
+                <TabsTrigger value="text">Full Text <span className="hidden md:inline-block ml-1">(T)</span></TabsTrigger>
+                <TabsTrigger value="slides">Slides <span className="hidden md:inline-block ml-1">(S)</span></TabsTrigger>
+                <TabsTrigger value="audio">Audio <span className="hidden md:inline-block ml-1">(R)</span></TabsTrigger>
               </TabsList>
               <TabsContent value="text" className="mt-4">
                 <Card>
-                  <CardContent className="p-6 text-base leading-relaxed text-foreground/90">
+                  <CardContent className="p-6 text-base leading-relaxed text-foreground/90 prose">
                     {selectedCourse.fullText}
                   </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="slides" className="mt-4">
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                   {selectedCourse.slidesContent.map((slide, index) => (
                     <Card key={index} className="flex flex-col">
                       <CardHeader>
@@ -269,3 +281,5 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
 MainContent.displayName = 'MainContent';
 
 export default MainContent;
+
+    

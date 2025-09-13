@@ -15,6 +15,8 @@ import type { LearningProfile } from '@/lib/learning-profile';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import { generateCourseContent } from '@/ai/flows/generate-course-content';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 interface NaviyaAppProps {
   learningProfile: LearningProfile;
@@ -34,8 +36,10 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   const [isReadableFont, setIsReadableFont] = useState(false);
   const [isZenMode, setIsZenMode] = useState(false);
   const [audioCache, setAudioCache] = useState<Record<string, string>>({});
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   const mainContentRef = useRef<MainContentHandle>(null);
+  const isMobile = useIsMobile();
 
   const commands = [
     {
@@ -105,8 +109,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         };
         
         setCourses(prevCourses => [...prevCourses, newCourse]);
-        setSelectedCourse(newCourse);
-        setActiveView('text');
+        handleSelectCourse(newCourse);
+
         toast({
             title: 'Course Created!',
             description: `Successfully generated the "${title}" course.`,
@@ -125,10 +129,16 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
+    if (isMobile) {
+      setIsSidebarOpen(false);
+    }
   };
 
   const handleDeselectCourse = () => {
     setSelectedCourse(null);
+    if (isMobile) {
+      setIsSidebarOpen(false);
+    }
   };
 
   useEffect(() => {
@@ -201,15 +211,17 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     }
     if (key.toLowerCase() === 'z') {
       event.preventDefault();
-      setIsZenMode(prev => !prev);
-      toast({ title: "Zen Mode", description: `Zen mode ${!isZenMode ? 'enabled' : 'disabled'}.` });
+      if (!isMobile) {
+        setIsZenMode(prev => !prev);
+        toast({ title: "Zen Mode", description: `Zen mode ${!isZenMode ? 'enabled' : 'disabled'}.` });
+      }
     }
      if (key.toLowerCase() === 'h') {
       event.preventDefault();
       handleDeselectCourse();
       toast({ title: "Navigation", description: "Returned to Home" });
     }
-  }, [selectedCourse, toast, isZenMode, courses]);
+  }, [selectedCourse, toast, isZenMode, courses, isMobile]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -226,30 +238,45 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     }
   };
 
+  const sidebarContent = (
+    <CourseSidebar
+      courses={courses}
+      selectedCourse={selectedCourse}
+      onSelectCourse={handleSelectCourse}
+      onDeselectCourse={handleDeselectCourse}
+      onAddCourse={handleAddCourse}
+      isAddingCourse={isAddingCourse}
+    />
+  );
+  
+  const effectiveZenMode = isMobile ? false : isZenMode;
+
   return (
     <div className="flex h-screen bg-background text-foreground">
-       <div className="flex-shrink-0">
-          <AnimatePresence>
-            {!isZenMode && (
-              <motion.div
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 380, opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
-                className="overflow-hidden h-full"
-              >
-                <CourseSidebar
-                  courses={courses}
-                  selectedCourse={selectedCourse}
-                  onSelectCourse={handleSelectCourse}
-                  onDeselectCourse={handleDeselectCourse}
-                  onAddCourse={handleAddCourse}
-                  isAddingCourse={isAddingCourse}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+       {isMobile ? (
+        <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+            {/* The trigger is in MainContent */}
+            <SheetContent side="left" className="p-0 w-[300px] sm:w-[350px]">
+                {sidebarContent}
+            </SheetContent>
+        </Sheet>
+       ) : (
+         <div className="flex-shrink-0">
+            <AnimatePresence>
+              {!effectiveZenMode && (
+                <motion.div
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 380, opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: 'easeInOut' }}
+                  className="overflow-hidden h-full"
+                >
+                  {sidebarContent}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+       )}
       <main className="flex-1 flex-grow relative">
         <MainContent
           ref={mainContentRef}
@@ -262,8 +289,9 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
           onToggleListening={toggleListening}
           isVoicePreference={learningProfile.interactionPreference === 'voice'}
           browserSupportsSpeechRecognition={browserSupportsSpeechRecognition}
-          isZenMode={isZenMode}
+          isZenMode={effectiveZenMode}
           onToggleZenMode={() => setIsZenMode(prev => !prev)}
+          onToggleSidebar={() => setIsSidebarOpen(true)}
           audioCache={audioCache}
           setAudioCache={setAudioCache}
         />
@@ -284,3 +312,5 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     </div>
   );
 }
+
+    

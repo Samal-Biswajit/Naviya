@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -175,7 +176,7 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
+      <DialogContent className="w-[95vw] max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
         <DialogHeader className="p-4 border-b">
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Sparkles className="text-accent" />
@@ -194,8 +195,8 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
                     <AvatarFallback className="bg-primary text-primary-foreground"><Bot size={18}/></AvatarFallback>
                   </Avatar>
                 )}
-                <div className={cn('max-w-md rounded-lg p-3 text-sm', message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
-                  <p className="leading-relaxed">{renderMessageContent(message)}</p>
+                <div className={cn('max-w-[80%] rounded-lg p-3 text-sm', message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
+                  <p className="leading-relaxed prose prose-sm">{renderMessageContent(message)}</p>
                   {message.role === 'assistant' && (
                     <Button variant="ghost" size="icon" className="w-7 h-7 mt-2" onClick={() => handleReadAloud(message.content)}>
                         {ttsState.isPlaying && ttsState.content === message.content ? <StopCircle className="w-4 h-4 text-accent" /> : <Volume2 className="w-4 h-4 text-accent" />}
@@ -221,10 +222,10 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
             )}
           </div>
         </ScrollArea>
-        <DialogFooter className="p-4 border-t gap-2 sm:gap-0">
+        <DialogFooter className="p-4 border-t gap-2 sm:gap-0 flex-col sm:flex-row">
           <div className="flex-1 flex gap-2 items-center">
              <Select value={selectedVoice} onValueChange={setSelectedVoice}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Select a voice" />
               </SelectTrigger>
               <SelectContent>
@@ -235,11 +236,12 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
             </Select>
             <div className="relative w-full">
               <Input
-                placeholder="Ask a question or describe what you need help with..."
+                placeholder="Ask a question..."
                 value={userInput}
                 onChange={(e) => setUserInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
                 disabled={isLoading}
+                className="pr-20 sm:pr-24"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
                 {browserSupportsSpeechRecognition && (
@@ -260,3 +262,5 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
     </Dialog>
   );
 }
+
+    
