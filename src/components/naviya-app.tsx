@@ -11,7 +11,7 @@ import type { MainContentHandle } from './main-content';
 import AccessibilityHub from './accessibility-hub';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
-import { Bot, Mic, MicOff, Settings } from 'lucide-react';
+import { Bot, Mic, MicOff, Settings, Volume2 } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
 import type { LearningProfile } from '@/lib/learning-profile';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
@@ -125,7 +125,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    const preferredView = learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst' ? 'audio' : 'text';
+    const preferredView = learningProfile.informationPreference === 'listening' ? 'audio' : 'text';
     setActiveView(preferredView);
   };
 
@@ -148,6 +148,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   }, [isLargeText]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    // Ignore shortcuts if user is typing in an input, textarea, or a dialog is open
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || document.querySelector('[role="dialog"]')) {
       return;
     }
@@ -169,6 +170,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       event.preventDefault();
       if (selectedCourse) {
         setActiveView('audio');
+        // Use a timeout to ensure the view has switched before calling readAloud
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
         toast({ title: "View Changed", description: "Switched to Audio Summary view."});
       }
@@ -177,7 +179,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       event.preventDefault();
       setIsTutorOpen(true);
     }
-  }, [selectedCourse, toast]);
+  }, [selectedCourse, toast]); // Add toast to dependency array
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -210,6 +212,9 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
                   {listening ? <MicOff /> : <Mic />}
               </Button>
             )}
+            <Button onClick={() => mainContentRef.current?.readAloud()} variant="outline" size="icon" aria-label="Read Aloud" disabled={!selectedCourse}>
+                <Volume2 />
+            </Button>
             <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
                 <Bot className="mr-2 h-5 w-5" />
                 Ask Naviya AI
@@ -240,3 +245,5 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     </div>
   );
 }
+
+    
