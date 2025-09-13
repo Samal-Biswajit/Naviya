@@ -12,11 +12,12 @@ interface CourseSidebarProps {
   courses: Course[];
   selectedCourse: Course | null;
   onSelectCourse: (course: Course) => void;
+  onDeselectCourse: () => void;
   onAddCourse: (title: string) => Promise<void>;
   isAddingCourse: boolean;
 }
 
-export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onAddCourse, isAddingCourse }: CourseSidebarProps) {
+export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onDeselectCourse, onAddCourse, isAddingCourse }: CourseSidebarProps) {
   const [newCourseTitle, setNewCourseTitle] = useState('');
 
   const handleAddCourse = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -29,10 +30,10 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
 
   return (
     <aside className="w-full flex-shrink-0 border-r bg-secondary/30 p-4 flex flex-col h-screen">
-      <div className="p-2 mb-4">
+      <button onClick={onDeselectCourse} className="p-2 mb-4 text-left hover:bg-secondary rounded-lg transition-colors">
         <h1 className="text-4xl font-black text-primary font-headline">Naviya</h1>
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
-      </div>
+      </button>
       <ScrollArea className="flex-grow mb-4">
         <div className="space-y-2 pr-4">
           <h2 className="px-2 text-lg font-semibold tracking-tight my-2">Courses</h2>

@@ -126,8 +126,13 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    const newView = learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst' ? 'audio' : 'text';
-    setActiveView(newView);
+    if(learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst'){
+        setActiveView('audio');
+    }
+  };
+
+  const handleDeselectCourse = () => {
+    setSelectedCourse(null);
   };
 
   useEffect(() => {
@@ -212,25 +217,28 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   return (
     <div className="flex h-screen bg-background text-foreground">
-      <AnimatePresence>
-        {!isZenMode && (
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 380, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="flex-shrink-0 overflow-hidden"
-          >
-            <CourseSidebar
-              courses={courses}
-              selectedCourse={selectedCourse}
-              onSelectCourse={handleSelectCourse}
-              onAddCourse={handleAddCourse}
-              isAddingCourse={isAddingCourse}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+       <div className="flex-shrink-0">
+          <AnimatePresence>
+            {!isZenMode && (
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: 380, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                className="overflow-hidden h-full"
+              >
+                <CourseSidebar
+                  courses={courses}
+                  selectedCourse={selectedCourse}
+                  onSelectCourse={handleSelectCourse}
+                  onDeselectCourse={handleDeselectCourse}
+                  onAddCourse={handleAddCourse}
+                  isAddingCourse={isAddingCourse}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       <main className="flex-1 flex-grow relative">
         <MainContent
           ref={mainContentRef}
