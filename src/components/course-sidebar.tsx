@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, ArrowDown, ArrowUp } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -21,12 +21,12 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
   const [newCourseTitle, setNewCourseTitle] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const courseButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const newCourseInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     courseButtonRefs.current = courseButtonRefs.current.slice(0, courses.length);
   }, [courses]);
   
-  // When a course is selected, find its index and update focus
   useEffect(() => {
     if (selectedCourse) {
       const index = courses.findIndex(c => c.id === selectedCourse.id);
@@ -36,7 +36,6 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
     }
   }, [selectedCourse, courses]);
 
-  // When a new course is added and selected, focus it.
   useEffect(() => {
     if (isAddingCourse === false && selectedCourse && focusedIndex !== -1) {
         const newCourseIndex = courses.findIndex(c => c.id === selectedCourse.id);
@@ -46,6 +45,17 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
         }
     }
   }, [isAddingCourse, selectedCourse, courses, focusedIndex]);
+  
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'n' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault();
+        newCourseInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleAddCourse = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,12 +82,18 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
   return (
     <aside className="w-full flex-shrink-0 border-r bg-secondary/30 p-4 flex flex-col h-screen">
       <button onClick={onDeselectCourse} className="p-2 mb-4 text-left hover:bg-secondary rounded-lg transition-colors">
-        <h1 className="text-4xl font-black text-primary font-headline">Naviya</h1>
+        <h1 className="text-4xl font-black text-primary font-headline">Naviya <span className="text-xl font-semibold text-muted-foreground">(H)</span></h1>
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
       </button>
       <ScrollArea className="flex-grow mb-4">
         <div className="space-y-2 pr-4" onKeyDown={handleKeyDown}>
-          <h2 className="px-2 text-lg font-semibold tracking-tight my-2">Courses</h2>
+          <div className="px-2 flex justify-between items-center my-2">
+            <h2 className="text-lg font-semibold tracking-tight">Courses</h2>
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <ArrowUp className="w-3 h-3" />
+              <ArrowDown className="w-3 h-3" />
+            </span>
+          </div>
           {courses.map((course, index) => (
             <Button
               key={course.id}
@@ -95,11 +111,12 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
       <div className="mt-auto pt-4 border-t">
         <Card>
           <CardHeader className="p-4 pb-2">
-            <h3 className="font-semibold text-base">Generate New Course</h3>
+            <h3 className="font-semibold text-base">Generate New Course <span className="text-sm font-medium text-muted-foreground">(N)</span></h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <form onSubmit={handleAddCourse} className="flex flex-col gap-2">
               <Input
+                ref={newCourseInputRef}
                 placeholder="Enter a topic, e.g., 'Quantum Physics'"
                 value={newCourseTitle}
                 onChange={(e) => setNewCourseTitle(e.target.value)}

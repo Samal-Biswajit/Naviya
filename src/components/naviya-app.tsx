@@ -1,3 +1,4 @@
+
 'use client';
 
 import 'regenerator-runtime/runtime';
@@ -55,7 +56,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     if (learningProfile.interactionPreference === 'voice' && browserSupportsSpeechRecognition) {
       SpeechRecognition.startListening({ continuous: true });
     }
-     // Stop listening when the component unmounts
     return () => {
       if (browserSupportsSpeechRecognition) {
         SpeechRecognition.stopListening();
@@ -65,7 +65,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
 
   useEffect(() => {
-    // Set initial state from profile
     setIsHighContrast(learningProfile.visualPreference === 'highContrast');
     setIsLargeText(learningProfile.visualPreference === 'largeText');
 
@@ -160,7 +159,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   }, [isReadableFont]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
-    // Ignore shortcuts if user is typing in an input, textarea, or a dialog is open
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || document.querySelector('[role="dialog"]')) {
       return;
     }
@@ -173,6 +171,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       }
     }
     if (event.key.toLowerCase() === 't') {
+        event.preventDefault();
         if (selectedCourse) {
             setActiveView('text');
             toast({ title: "View Changed", description: "Switched to Full Text view."});
@@ -181,7 +180,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     if (event.key.toLowerCase() === 'r') {
       event.preventDefault();
       if (selectedCourse) {
-        // Use a timeout to ensure the view has switched before calling readAloud
         setActiveView('audio');
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
       }
@@ -194,6 +192,11 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       event.preventDefault();
       setIsZenMode(prev => !prev);
       toast({ title: "Zen Mode", description: `Zen mode ${!isZenMode ? 'enabled' : 'disabled'}.` });
+    }
+     if (event.key.toLowerCase() === 'h') {
+      event.preventDefault();
+      handleDeselectCourse();
+      toast({ title: "Navigation", description: "Returned to Home" });
     }
   }, [selectedCourse, toast, isZenMode]);
 

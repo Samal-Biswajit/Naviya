@@ -1,3 +1,4 @@
+
 'use client';
 import { forwardRef, useImperativeHandle, useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
@@ -49,7 +50,6 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
   
-  // Stop audio when component unmounts or selected course changes
   useEffect(() => {
     return () => {
       if (audioRef.current) {
@@ -63,7 +63,6 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
     if (activeView !== 'audio') {
       setActiveView('audio');
     }
-    // Use a timeout to ensure the view has switched before calling play
     setTimeout(() => {
       handlePlayPause();
     }, 100);
@@ -79,14 +78,12 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
 
     if (audioState === 'loading' || !selectedCourse) return;
     
-    // If audio is already paused, just play it
     if (audioRef.current && audioRef.current.src && audioRef.current.paused) {
       audioRef.current.play();
       setAudioState('playing');
       return;
     }
 
-    // Check cache first
     if (audioCache[selectedCourse.id]) {
       const audio = new Audio(audioCache[selectedCourse.id]);
       audioRef.current = audio;
@@ -201,7 +198,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
                 </Button>
                 <Button onClick={onTutorRequest} className="shrink-0">
                     <Bot className="mr-2 h-5 w-5" />
-                    Ask Naviya AI
+                    Ask Naviya AI <span className="text-sm font-medium text-muted-foreground ml-1">(A)</span>
                 </Button>
               </>
             )}
