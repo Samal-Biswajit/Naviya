@@ -162,43 +162,54 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || document.querySelector('[role="dialog"]')) {
       return;
     }
+
+    const key = event.key;
     
-    if (event.key.toLowerCase() === 's') {
+    if (key >= '1' && key <= '9') {
+      const courseIndex = parseInt(key) - 1;
+      if (courseIndex < courses.length) {
+        event.preventDefault();
+        handleSelectCourse(courses[courseIndex]);
+        toast({ title: "Course Selected", description: `Switched to "${courses[courseIndex].title}".` });
+      }
+    }
+    
+    if (key.toLowerCase() === 's') {
       event.preventDefault();
       if (selectedCourse) {
         setActiveView('slides');
         toast({ title: "View Changed", description: "Switched to Simplified Slides view."});
       }
     }
-    if (event.key.toLowerCase() === 't') {
+    if (key.toLowerCase() === 't') {
         event.preventDefault();
         if (selectedCourse) {
             setActiveView('text');
             toast({ title: "View Changed", description: "Switched to Full Text view."});
         }
     }
-    if (event.key.toLowerCase() === 'r') {
+    if (key.toLowerCase() === 'r') {
       event.preventDefault();
       if (selectedCourse) {
         setActiveView('audio');
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
       }
     }
-    if (event.key.toLowerCase() === 'a') {
+    if (key.toLowerCase() === 'a') {
       event.preventDefault();
       setIsTutorOpen(true);
     }
-    if (event.key.toLowerCase() === 'z') {
+    if (key.toLowerCase() === 'z') {
       event.preventDefault();
       setIsZenMode(prev => !prev);
       toast({ title: "Zen Mode", description: `Zen mode ${!isZenMode ? 'enabled' : 'disabled'}.` });
     }
-     if (event.key.toLowerCase() === 'h') {
+     if (key.toLowerCase() === 'h') {
       event.preventDefault();
       handleDeselectCourse();
       toast({ title: "Navigation", description: "Returned to Home" });
     }
-  }, [selectedCourse, toast, isZenMode]);
+  }, [selectedCourse, toast, isZenMode, courses]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);

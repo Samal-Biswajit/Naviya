@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Send, ArrowDown, ArrowUp } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -19,33 +19,8 @@ interface CourseSidebarProps {
 
 export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onDeselectCourse, onAddCourse, isAddingCourse }: CourseSidebarProps) {
   const [newCourseTitle, setNewCourseTitle] = useState('');
-  const [focusedIndex, setFocusedIndex] = useState(-1);
-  const courseButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const newCourseInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    courseButtonRefs.current = courseButtonRefs.current.slice(0, courses.length);
-  }, [courses]);
-  
-  useEffect(() => {
-    if (selectedCourse) {
-      const index = courses.findIndex(c => c.id === selectedCourse.id);
-      setFocusedIndex(index);
-    } else {
-      setFocusedIndex(-1);
-    }
-  }, [selectedCourse, courses]);
-
-  useEffect(() => {
-    if (isAddingCourse === false && selectedCourse && focusedIndex !== -1) {
-        const newCourseIndex = courses.findIndex(c => c.id === selectedCourse.id);
-        if(newCourseIndex !== -1 && courseButtonRefs.current[newCourseIndex]) {
-            setFocusedIndex(newCourseIndex);
-            courseButtonRefs.current[newCourseIndex]?.focus();
-        }
-    }
-  }, [isAddingCourse, selectedCourse, courses, focusedIndex]);
-  
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'n' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
@@ -65,24 +40,6 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
     }
   };
 
-  const handleCoursesKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const newIndex = Math.min(focusedIndex + 1, courses.length - 1);
-      if (newIndex !== focusedIndex) {
-        setFocusedIndex(newIndex);
-        courseButtonRefs.current[newIndex]?.focus();
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const newIndex = Math.max(focusedIndex - 1, 0);
-       if (newIndex !== focusedIndex) {
-        setFocusedIndex(newIndex);
-        courseButtonRefs.current[newIndex]?.focus();
-      }
-    }
-  };
-  
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       newCourseInputRef.current?.blur();
@@ -96,23 +53,19 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
       </button>
       <ScrollArea className="flex-grow mb-4">
-        <div className="space-y-2 pr-4" onKeyDown={handleCoursesKeyDown}>
+        <div className="space-y-2 pr-4">
           <div className="px-2 flex justify-between items-center my-2">
             <h2 className="text-lg font-semibold tracking-tight">Courses</h2>
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <ArrowUp className="w-3 h-3" />
-              <ArrowDown className="w-3 h-3" />
-            </span>
+             <span className="text-xs text-muted-foreground">(1, 2, 3...)</span>
           </div>
           {courses.map((course, index) => (
             <Button
               key={course.id}
-              ref={el => courseButtonRefs.current[index] = el}
               variant={selectedCourse?.id === course.id ? 'default' : 'ghost'}
               className="w-full justify-start text-left h-auto py-2 px-3 text-base"
               onClick={() => onSelectCourse(course)}
-              onFocus={() => setFocusedIndex(index)}
             >
+              <span className="mr-2 text-muted-foreground font-mono text-xs">[{index + 1}]</span>
               {course.title}
             </Button>
           ))}
