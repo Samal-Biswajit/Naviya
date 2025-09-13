@@ -94,6 +94,10 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
           </CardHeader>
           <CardContent>
             <p className="text-lg text-muted-foreground">Select a course from the sidebar to begin your learning journey, or ask Naviya a general question.</p>
+             <Button onClick={onTutorRequest} className="shrink-0 mt-6">
+              <Bot className="mr-2 h-5 w-5" />
+              Ask Naviya AI
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -110,10 +114,6 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
               {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
               {audioState !== 'loading' && <Volume2 className="mr-2 h-5 w-5" />}
               {audioState === 'loading' ? 'Reading...' : 'Read Aloud'}
-            </Button>
-            <Button onClick={onTutorRequest} className="shrink-0 hidden">
-              <Bot className="mr-2 h-5 w-5" />
-              Ask Naviya AI
             </Button>
           </div>
         </div>

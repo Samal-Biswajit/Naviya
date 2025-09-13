@@ -135,11 +135,18 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
         toast({ title: "View Changed", description: "Switched to Simplified Slides view."});
       }
     }
+    if (event.key.toLowerCase() === 't') {
+        if (selectedCourse) {
+            setActiveView('text');
+            toast({ title: "View Changed", description: "Switched to Full Text view."});
+        }
+    }
     if (event.key.toLowerCase() === 'r') {
       event.preventDefault();
       if (selectedCourse) {
         setActiveView('audio');
         setTimeout(() => mainContentRef.current?.readAloud(), 100);
+        toast({ title: "View Changed", description: "Switched to Audio Summary view."});
       }
     }
     if (event.key.toLowerCase() === 'a') {
