@@ -93,7 +93,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
       <div className="p-6 md:p-8">
         <div className="flex justify-between items-start mb-6 gap-4">
           <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>
-          <Button onClick={() => setIsTutorOpen(true)} variant="outline" className="border-accent text-accent-foreground hover:bg-accent/10 hover:text-accent-foreground shrink-0">
+          <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
             <Bot className="mr-2 h-5 w-5" />
             Ask Naviya AI
           </Button>
