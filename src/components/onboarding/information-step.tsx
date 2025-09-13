@@ -2,7 +2,7 @@
 
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Headphones, PlaySquare, Puzzle } from 'lucide-react';
+import { BookOpen, Headphones } from 'lucide-react';
 import type { LearningProfile, InformationPreference } from '@/lib/learning-profile';
 import { cn } from '@/lib/utils';
 
@@ -14,8 +14,6 @@ interface InformationStepProps {
 const options = [
   { id: 'reading', label: 'Reading Text', icon: BookOpen },
   { id: 'listening', label: 'Listening to Audio', icon: Headphones },
-  { id: 'videos', label: 'Watching Videos', icon: PlaySquare },
-  { id: 'interactive', label: 'Interactive Exercises', icon: Puzzle },
 ] as const;
 
 export default function InformationStep({ profile, updateProfile }: InformationStepProps) {

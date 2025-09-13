@@ -23,30 +23,6 @@ export default function OtherOptionsStep({ profile, updateOtherOptions }: OtherO
             onCheckedChange={(checked) => updateOtherOptions({ sensitiveToAnimations: checked })}
           />
         </div>
-        <div className="flex items-center justify-between p-3 rounded-lg border hover:bg-secondary/50">
-          <Label htmlFor="steps-switch" className="cursor-pointer flex-1">I prefer step-by-step instructions.</Label>
-          <Switch
-            id="steps-switch"
-            checked={profile.other.prefersStepByStep}
-            onCheckedChange={(checked) => updateOtherOptions({ prefersStepByStep: checked })}
-          />
-        </div>
-        <div className="flex items-center justify-between p-3 rounded-lg border hover:bg-secondary/50">
-          <Label htmlFor="subtitles-switch" className="cursor-pointer flex-1">Show subtitles & sign language.</Label>
-          <Switch
-            id="subtitles-switch"
-            checked={profile.other.needsSubtitles}
-            onCheckedChange={(checked) => updateOtherOptions({ needsSubtitles: checked })}
-          />
-        </div>
-        <div className="flex items-center justify-between p-3 rounded-lg border hover:bg-secondary/50">
-          <Label htmlFor="haptic-switch" className="cursor-pointer flex-1">Enable haptic feedback.</Label>
-          <Switch
-            id="haptic-switch"
-            checked={profile.other.enableHapticFeedback}
-            onCheckedChange={(checked) => updateOtherOptions({ enableHapticFeedback: checked })}
-          />
-        </div>
       </div>
     </div>
   );

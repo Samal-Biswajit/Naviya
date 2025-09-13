@@ -25,9 +25,6 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
     informationPreference: 'reading',
     other: {
       sensitiveToAnimations: false,
-      prefersStepByStep: false,
-      needsSubtitles: false,
-      enableHapticFeedback: false,
     },
   });
 
@@ -90,6 +87,8 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
     prevStep();
   };
 
+  const StepWrapper = profile.other.sensitiveToAnimations ? 'div' : motion.div;
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4 sm:p-6 md:p-8">
       <Card className="w-full max-w-2xl shadow-2xl border-2 border-primary/10 overflow-hidden">
@@ -99,9 +98,9 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
            <Progress value={(currentStep + 1) / totalSteps * 100} className="w-full mb-8 h-3" />
         </div>
         
-        <CardContent className="relative h-[350px]">
+        <CardContent className="relative h-[260px]">
           <AnimatePresence initial={false} custom={direction}>
-            <motion.div
+            <StepWrapper
               key={currentStep}
               custom={direction}
               variants={slideVariants}
@@ -115,7 +114,7 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
               className="absolute w-full px-6"
             >
               {renderStep()}
-            </motion.div>
+            </StepWrapper>
           </AnimatePresence>
         </CardContent>
 
