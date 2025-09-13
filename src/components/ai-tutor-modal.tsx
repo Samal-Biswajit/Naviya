@@ -198,7 +198,7 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
                   <p className="leading-relaxed">{renderMessageContent(message)}</p>
                   {message.role === 'assistant' && (
                     <Button variant="ghost" size="icon" className="w-7 h-7 mt-2" onClick={() => handleReadAloud(message.content)}>
-                        {ttsState.isPlaying && ttsState.content === message.content ? <StopCircle className="w-4 h-4 text-accent" /> : <Volume2 className="w-4 h-4" />}
+                        {ttsState.isPlaying && ttsState.content === message.content ? <StopCircle className="w-4 h-4 text-accent" /> : <Volume2 className="w-4 h-4 text-accent" />}
                     </Button>
                   )}
                 </div>
