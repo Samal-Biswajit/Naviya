@@ -1,4 +1,3 @@
-
 'use client';
 import { forwardRef, useImperativeHandle, useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
@@ -23,6 +22,8 @@ interface MainContentProps {
   browserSupportsSpeechRecognition: boolean;
   isZenMode: boolean;
   onToggleZenMode: () => void;
+  audioCache: Record<string, string>;
+  setAudioCache: (cache: Record<string, string>) => void;
 }
 
 export type MainContentHandle = {
@@ -40,7 +41,9 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   isVoicePreference,
   browserSupportsSpeechRecognition,
   isZenMode,
-  onToggleZenMode
+  onToggleZenMode,
+  audioCache,
+  setAudioCache
 }, ref) => {
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -76,16 +79,30 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
 
     if (audioState === 'loading' || !selectedCourse) return;
     
-    // If audio is already loaded and paused, just play it
-    if (audioRef.current && audioRef.current.src) {
+    // If audio is already paused, just play it
+    if (audioRef.current && audioRef.current.src && audioRef.current.paused) {
       audioRef.current.play();
       setAudioState('playing');
+      return;
+    }
+
+    // Check cache first
+    if (audioCache[selectedCourse.id]) {
+      const audio = new Audio(audioCache[selectedCourse.id]);
+      audioRef.current = audio;
+      audio.play();
+      setAudioState('playing');
+      toast({ title: "Audio is playing", description: "Playing cached summary." });
+      audio.addEventListener('ended', () => setAudioState('idle'));
       return;
     }
 
     setAudioState('loading');
     try {
       const { audioSummary } = await generateAudioSummary({ text: selectedCourse.audioSummaryText });
+      
+      setAudioCache({ ...audioCache, [selectedCourse.id]: audioSummary });
+
       const audio = new Audio(audioSummary);
       audioRef.current = audio;
       audio.play();
@@ -96,12 +113,16 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
         setAudioState('idle');
       };
       audio.addEventListener('ended', onEnd);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generating audio summary:', error);
+      let errorMessage = 'Could not generate or play audio summary.';
+      if (error?.message?.includes('429')) {
+        errorMessage = 'Audio generation quota exceeded for today. Please try again tomorrow.';
+      }
       toast({
         variant: 'destructive',
         title: 'Audio Error',
-        description: 'Could not generate or play audio summary.',
+        description: errorMessage,
       });
       setAudioState('idle');
     }
@@ -164,10 +185,10 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="font-medium">Voice Commands (A, R, S, T)</p>
+                    <p className="font-medium">Voice Commands</p>
                     <ul className="list-disc list-inside text-xs text-muted-foreground">
-                      <li>"Read aloud"</li>
-                      <li>"Open tutor"</li>
+                      <li>"Read aloud" (R)</li>
+                      <li>"Open tutor" (A)</li>
                     </ul>
                   </TooltipContent>
                 </Tooltip>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import 'regenerator-runtime/runtime';
@@ -33,6 +32,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
   const [isLargeText, setIsLargeText] = useState(false);
   const [isReadableFont, setIsReadableFont] = useState(false);
   const [isZenMode, setIsZenMode] = useState(false);
+  const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   
   const mainContentRef = useRef<MainContentHandle>(null);
 
@@ -126,9 +126,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    if(learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst'){
-        setActiveView('audio');
-    }
   };
 
   const handleDeselectCourse = () => {
@@ -253,6 +250,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
           browserSupportsSpeechRecognition={browserSupportsSpeechRecognition}
           isZenMode={isZenMode}
           onToggleZenMode={() => setIsZenMode(prev => !prev)}
+          audioCache={audioCache}
+          setAudioCache={setAudioCache}
         />
       </main>
       <AccessibilityHub
