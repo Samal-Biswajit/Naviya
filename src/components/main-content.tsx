@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrainCircuit, Loader2, Play, Bot, Mic, Square, Volume2 } from 'lucide-react';
-import AiTutorModal from './ai-tutor-modal';
 import { useToast } from '@/hooks/use-toast';
 import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
 import { ScrollArea } from './ui/scroll-area';
@@ -36,8 +35,18 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
     };
   }, [selectedCourse]);
 
+  const handlePrimaryListenClick = () => {
+    if (activeView !== 'audio') {
+      setActiveView('audio');
+    }
+    // Use a timeout to ensure the view has switched before calling play
+    setTimeout(() => {
+      handlePlayPause();
+    }, 100);
+  };
 
-  const handleListenClick = async () => {
+
+  const handlePlayPause = async () => {
     if (audioState === 'playing') {
       audioRef.current?.pause();
       setAudioState('idle');
@@ -45,6 +54,13 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
     }
 
     if (audioState === 'loading' || !selectedCourse) return;
+    
+    // If audio is already loaded and paused, just play it
+    if (audioRef.current) {
+      audioRef.current.play();
+      setAudioState('playing');
+      return;
+    }
 
     setAudioState('loading');
     try {
@@ -59,7 +75,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
         setAudioState('idle');
         if (audioRef.current) {
           audioRef.current.removeEventListener('ended', onEnd);
-          audioRef.current = null;
+          // Don't nullify audioRef, so we can replay it
         }
       };
       audio.addEventListener('ended', onEnd);
@@ -76,8 +92,8 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
 
   useImperativeHandle(ref, () => ({
     readAloud: () => {
-       if (audioState !== 'playing' && selectedCourse) {
-         handleListenClick();
+       if (selectedCourse) {
+         handlePrimaryListenClick();
        }
     },
   }));
@@ -110,10 +126,9 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
         <div className="flex justify-between items-start mb-6 gap-4">
           <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>
           <div className="flex gap-2">
-            <Button onClick={handleListenClick} className="shrink-0" variant="outline" disabled={audioState === 'loading' || !selectedCourse}>
-              {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-              {audioState !== 'loading' && <Volume2 className="mr-2 h-5 w-5" />}
-              {audioState === 'loading' ? 'Reading...' : 'Read Aloud'}
+            <Button onClick={handlePrimaryListenClick} className="shrink-0" variant="outline" disabled={!selectedCourse}>
+              <Volume2 className="mr-2 h-5 w-5" />
+              Read Aloud
             </Button>
           </div>
         </div>
@@ -158,7 +173,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({ selectedC
               <CardContent className="flex flex-col items-center justify-center gap-4 p-8">
                 <Mic className="h-16 w-16 text-primary" />
                 <p className="text-muted-foreground italic max-w-prose">"{selectedCourse.audioSummaryText}"</p>
-                <Button onClick={handleListenClick} size="lg" className="min-w-[200px] bg-accent hover:bg-accent/90 text-accent-foreground" disabled={!selectedCourse}>
+                <Button onClick={handlePlayPause} size="lg" className="min-w-[200px] bg-accent hover:bg-accent/90 text-accent-foreground" disabled={!selectedCourse}>
                   {audioState === 'loading' && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
                   {audioState !== 'loading' && audioState === 'playing' && <Square className="mr-2 h-5 w-5" />}
                   {audioState !== 'loading' && audioState !== 'playing' && <Play className="mr-2 h-5 w-5" />}
