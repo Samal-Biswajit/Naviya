@@ -29,7 +29,7 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
   const [isLoading, setIsLoading] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<string>('');
-  const [ttsState, setTtsState] = useState<{ isPlaying: boolean, content: string, highlightedSentence: number }>({ isPlaying: false, content: '', highlightedSentence: -1 });
+  const [ttsState, setTtsState] = useState<{ isPlaying: boolean, content: string, highlightedWord: number }>({ isPlaying: false, content: '', highlightedWord: -1 });
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -78,7 +78,7 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
   const handleReadAloud = (text: string) => {
     if (ttsState.isPlaying && ttsState.content === text) {
       window.speechSynthesis.cancel();
-      setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+      setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
       return;
     }
     
@@ -87,29 +87,29 @@ export default function AiTutorModal({ isOpen, onOpenChange, courseTitle }: AiTu
     if (voice) utterance.voice = voice;
 
     utterance.onboundary = (event) => {
-      if (event.name === 'sentence') {
-        const spokenText = text.substring(0, event.charIndex + event.charLength);
-        const spokenSentences = spokenText.match(/[^.!?\n]+[.!?\n]+/g) || [];
-        setTtsState(s => ({ ...s, highlightedSentence: spokenSentences.length - 1 }));
+      if (event.name === 'word') {
+        const spokenText = text.substring(0, event.charIndex);
+        const spokenWords = spokenText.trim().split(/\s+/).length;
+        setTtsState(s => ({ ...s, highlightedWord: spokenText.trim() ? spokenWords -1: 0 }));
       }
     };
-    utterance.onend = () => setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+    utterance.onend = () => setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
     utterance.onerror = () => {
       toast({ variant: "destructive", title: "Speech Error", description: "Could not read the text aloud." });
-      setTtsState({ isPlaying: false, content: '', highlightedSentence: -1 });
+      setTtsState({ isPlaying: false, content: '', highlightedWord: -1 });
     }
 
-    setTtsState({ isPlaying: true, content: text, highlightedSentence: -1 });
+    setTtsState({ isPlaying: true, content: text, highlightedWord: -1 });
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   };
   
   const renderMessageContent = (message: Message) => {
     if (ttsState.isPlaying && ttsState.content === message.content) {
-      const sentences = message.content.match(/[^.!?\n]+[.!?\n]+/g) || [message.content];
-      return sentences.map((sentence, index) => (
-        <span key={index} className={cn(index === ttsState.highlightedSentence && 'bg-primary/20 rounded')}>
-          {sentence}
+      const words = message.content.split(/\s+/);
+      return words.map((word, index) => (
+        <span key={index} className={cn(index === ttsState.highlightedWord && 'bg-primary/20 rounded', 'mr-1')}>
+          {word}
         </span>
       ));
     }
