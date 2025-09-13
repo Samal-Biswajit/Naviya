@@ -5,7 +5,7 @@ import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BrainCircuit, Loader2, Play, Bot, Mic, Square, Volume2, MicOff, Settings } from 'lucide-react';
+import { BrainCircuit, Loader2, Play, Bot, Mic, Square, Volume2, MicOff, Settings, PanelLeftClose, PanelRightOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
 import { ScrollArea } from './ui/scroll-area';
@@ -21,6 +21,8 @@ interface MainContentProps {
   onToggleListening: () => void;
   isVoicePreference: boolean;
   browserSupportsSpeechRecognition: boolean;
+  isZenMode: boolean;
+  onToggleZenMode: () => void;
 }
 
 export type MainContentHandle = {
@@ -36,7 +38,9 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   isListening,
   onToggleListening,
   isVoicePreference,
-  browserSupportsSpeechRecognition
+  browserSupportsSpeechRecognition,
+  isZenMode,
+  onToggleZenMode
 }, ref) => {
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -134,8 +138,20 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
   return (
     <ScrollArea className="h-screen">
       <div className="p-6 md:p-8">
-        <div className="flex justify-between items-center mb-6 gap-4">
-          <div>
+        <div className="flex justify-between items-start mb-6 gap-4">
+          <div className='flex items-center gap-2'>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                       <Button onClick={onToggleZenMode} variant="outline" size="icon" aria-label={isZenMode ? 'Exit Zen Mode' : 'Enter Zen Mode'}>
+                          {isZenMode ? <PanelRightOpen /> : <PanelLeftClose />}
+                       </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                       <p>Toggle Zen Mode (Z)</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             {selectedCourse && <h2 className="text-4xl font-bold font-headline">{selectedCourse.title}</h2>}
           </div>
           <div className="flex gap-2 items-center flex-shrink-0">
@@ -148,7 +164,7 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="font-medium">Voice Commands</p>
+                    <p className="font-medium">Voice Commands (A, R, S, T)</p>
                     <ul className="list-disc list-inside text-xs text-muted-foreground">
                       <li>"Read aloud"</li>
                       <li>"Open tutor"</li>
@@ -174,9 +190,9 @@ const MainContent = forwardRef<MainContentHandle, MainContentProps>(({
           <>
             <Tabs value={activeView} onValueChange={(value) => setActiveView(value as any)} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="text">Full Text</TabsTrigger>
-                <TabsTrigger value="slides">Simplified Slides</TabsTrigger>
-                <TabsTrigger value="audio">Audio Summary</TabsTrigger>
+                <TabsTrigger value="text">Full Text (T)</TabsTrigger>
+                <TabsTrigger value="slides">Simplified Slides (S)</TabsTrigger>
+                <TabsTrigger value="audio">Audio Summary (R)</TabsTrigger>
               </TabsList>
               <TabsContent value="text" className="mt-4">
                 <Card>

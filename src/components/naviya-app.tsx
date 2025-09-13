@@ -10,12 +10,11 @@ import MainContent from './main-content';
 import type { MainContentHandle } from './main-content';
 import AccessibilityHub from './accessibility-hub';
 import { useToast } from '@/hooks/use-toast';
-import { Button } from './ui/button';
-import { Bot, Mic, MicOff, Settings, Volume2 } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
 import type { LearningProfile } from '@/lib/learning-profile';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import { generateCourseContent } from '@/ai/flows/generate-course-content';
+import { AnimatePresence, motion } from 'framer-motion';
 
 interface NaviyaAppProps {
   learningProfile: LearningProfile;
@@ -32,6 +31,7 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   const [isHighContrast, setIsHighContrast] = useState(false);
   const [isLargeText, setIsLargeText] = useState(false);
+  const [isZenMode, setIsZenMode] = useState(false);
   
   const mainContentRef = useRef<MainContentHandle>(null);
 
@@ -176,7 +176,12 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
       event.preventDefault();
       setIsTutorOpen(true);
     }
-  }, [selectedCourse, toast]); // Add toast to dependency array
+    if (event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      setIsZenMode(prev => !prev);
+      toast({ title: "Zen Mode", description: `Zen mode ${!isZenMode ? 'enabled' : 'disabled'}.` });
+    }
+  }, [selectedCourse, toast, isZenMode]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -195,13 +200,25 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      <CourseSidebar
-        courses={courses}
-        selectedCourse={selectedCourse}
-        onSelectCourse={handleSelectCourse}
-        onAddCourse={handleAddCourse}
-        isAddingCourse={isAddingCourse}
-      />
+      <AnimatePresence>
+        {!isZenMode && (
+          <motion.div
+            initial={{ width: 0, opacity: 0, padding: 0 }}
+            animate={{ width: 'auto', opacity: 1, padding: '' }}
+            exit={{ width: 0, opacity: 0, padding: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <CourseSidebar
+              courses={courses}
+              selectedCourse={selectedCourse}
+              onSelectCourse={handleSelectCourse}
+              onAddCourse={handleAddCourse}
+              isAddingCourse={isAddingCourse}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <main className="flex-1 w-2/3 relative">
         <MainContent
           ref={mainContentRef}
@@ -214,6 +231,8 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
           onToggleListening={toggleListening}
           isVoicePreference={learningProfile.interactionPreference === 'voice'}
           browserSupportsSpeechRecognition={browserSupportsSpeechRecognition}
+          isZenMode={isZenMode}
+          onToggleZenMode={() => setIsZenMode(prev => !prev)}
         />
       </main>
       <AccessibilityHub
@@ -230,5 +249,3 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     </div>
   );
 }
-
-    
