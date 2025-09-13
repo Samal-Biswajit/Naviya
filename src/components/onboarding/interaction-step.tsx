@@ -12,8 +12,8 @@ interface InteractionStepProps {
 }
 
 const options = [
-  { id: 'keyboard', label: 'Keyboard', icon: Keyboard },
   { id: 'mouse', label: 'Mouse / Touch', icon: Mouse },
+  { id: 'keyboard', label: 'Keyboard', icon: Keyboard },
   { id: 'voice', label: 'Voice Commands', icon: Mic },
   { id: 'switch', label: 'Switch Control', icon: SwitchControl },
 ] as const;

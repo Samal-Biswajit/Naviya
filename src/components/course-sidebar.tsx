@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Course } from '@/lib/course-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,12 +19,53 @@ interface CourseSidebarProps {
 
 export default function CourseSidebar({ courses, selectedCourse, onSelectCourse, onDeselectCourse, onAddCourse, isAddingCourse }: CourseSidebarProps) {
   const [newCourseTitle, setNewCourseTitle] = useState('');
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+  const courseButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    courseButtonRefs.current = courseButtonRefs.current.slice(0, courses.length);
+  }, [courses]);
+  
+  // When a course is selected, find its index and update focus
+  useEffect(() => {
+    if (selectedCourse) {
+      const index = courses.findIndex(c => c.id === selectedCourse.id);
+      setFocusedIndex(index);
+    } else {
+      setFocusedIndex(-1);
+    }
+  }, [selectedCourse, courses]);
+
+  // When a new course is added and selected, focus it.
+  useEffect(() => {
+    if (isAddingCourse === false && selectedCourse && focusedIndex !== -1) {
+        const newCourseIndex = courses.findIndex(c => c.id === selectedCourse.id);
+        if(newCourseIndex !== -1 && courseButtonRefs.current[newCourseIndex]) {
+            setFocusedIndex(newCourseIndex);
+            courseButtonRefs.current[newCourseIndex]?.focus();
+        }
+    }
+  }, [isAddingCourse, selectedCourse, courses, focusedIndex]);
 
   const handleAddCourse = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (newCourseTitle.trim() && !isAddingCourse) {
       await onAddCourse(newCourseTitle.trim());
       setNewCourseTitle('');
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const newIndex = Math.min(focusedIndex + 1, courses.length - 1);
+      setFocusedIndex(newIndex);
+      courseButtonRefs.current[newIndex]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const newIndex = Math.max(focusedIndex - 1, 0);
+      setFocusedIndex(newIndex);
+      courseButtonRefs.current[newIndex]?.focus();
     }
   };
 
@@ -35,14 +76,16 @@ export default function CourseSidebar({ courses, selectedCourse, onSelectCourse,
         <p className="text-muted-foreground font-semibold">Compass for Education</p>
       </button>
       <ScrollArea className="flex-grow mb-4">
-        <div className="space-y-2 pr-4">
+        <div className="space-y-2 pr-4" onKeyDown={handleKeyDown}>
           <h2 className="px-2 text-lg font-semibold tracking-tight my-2">Courses</h2>
-          {courses.map((course) => (
+          {courses.map((course, index) => (
             <Button
               key={course.id}
+              ref={el => courseButtonRefs.current[index] = el}
               variant={selectedCourse?.id === course.id ? 'default' : 'ghost'}
               className="w-full justify-start text-left h-auto py-2 px-3 text-base"
               onClick={() => onSelectCourse(course)}
+              onFocus={() => setFocusedIndex(index)}
             >
               {course.title}
             </Button>
