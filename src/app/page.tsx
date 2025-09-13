@@ -23,12 +23,17 @@ export default function Home() {
     setLearningProfile(profile);
   };
 
+  const handleReset = () => {
+    localStorage.removeItem('learningProfile');
+    setLearningProfile(null);
+  }
+
   if (!isClient) {
     return null; // or a loading spinner
   }
 
   return learningProfile ? (
-    <NaviyaApp learningProfile={learningProfile} />
+    <NaviyaApp learningProfile={learningProfile} onResetProfile={handleReset} />
   ) : (
     <OnboardingWizard onComplete={handleOnboardingComplete} />
   );

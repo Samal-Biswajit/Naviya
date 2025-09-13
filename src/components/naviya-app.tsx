@@ -11,24 +11,25 @@ import type { MainContentHandle } from './main-content';
 import AccessibilityHub from './accessibility-hub';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
-import { Bot, Mic, MicOff } from 'lucide-react';
+import { Bot, Mic, MicOff, Settings } from 'lucide-react';
 import AiTutorModal from './ai-tutor-modal';
 import type { LearningProfile } from '@/lib/learning-profile';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 
 interface NaviyaAppProps {
   learningProfile: LearningProfile;
+  onResetProfile: () => void;
 }
 
-export default function NaviyaApp({ learningProfile }: NaviyaAppProps) {
+export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaAppProps) {
   const [courses, setCourses] = useState<Course[]>(coursesData);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeView, setActiveView] = useState<'text' | 'slides' | 'audio'>('text');
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const { toast } = useToast();
 
-  const [isHighContrast, setIsHighContrast] = useState(learningProfile.visualPreference === 'highContrast');
-  const [isLargeText, setIsLargeText] = useState(learningProfile.visualPreference === 'largeText');
+  const [isHighContrast, setIsHighContrast] = useState(false);
+  const [isLargeText, setIsLargeText] = useState(false);
   
   const mainContentRef = useRef<MainContentHandle>(null);
 
@@ -37,32 +38,44 @@ export default function NaviyaApp({ learningProfile }: NaviyaAppProps) {
       command: ['open tutor', 'ask Naviya'],
       callback: () => setIsTutorOpen(true),
       matchInterim: true,
+    },
+    {
+      command: 'read aloud',
+      callback: () => mainContentRef.current?.readAloud(),
+      matchInterim: true,
     }
   ];
 
-  const { transcript, listening, browserSupportsSpeechRecognition } = useSpeechRecognition({ commands });
+  const { listening, browserSupportsSpeechRecognition } = useSpeechRecognition({ commands });
   
   useEffect(() => {
     if (learningProfile.interactionPreference === 'voice' && browserSupportsSpeechRecognition) {
       SpeechRecognition.startListening({ continuous: true });
     }
+     // Stop listening when the component unmounts
+    return () => {
+      if (browserSupportsSpeechRecognition) {
+        SpeechRecognition.stopListening();
+      }
+    };
   }, [learningProfile.interactionPreference, browserSupportsSpeechRecognition]);
 
 
   useEffect(() => {
-    switch (learningProfile.informationPreference) {
-      case 'listening':
-        setActiveView('audio');
-        break;
-      case 'reading':
-      default:
-        setActiveView('text');
-        break;
+    // Set initial state from profile
+    setIsHighContrast(learningProfile.visualPreference === 'highContrast');
+    setIsLargeText(learningProfile.visualPreference === 'largeText');
+
+    let initialView: 'text' | 'slides' | 'audio' = 'text';
+    if (learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst') {
+      initialView = 'audio';
+    } else if (learningProfile.informationPreference === 'reading') {
+        initialView = 'text';
     }
-    if(learningProfile.visualPreference === 'ttsFirst') {
-       setActiveView('audio');
-    }
-  }, [learningProfile.informationPreference, learningProfile.visualPreference]);
+    setActiveView(initialView);
+
+  }, [learningProfile]);
+  
 
   const handleAddCourse = (title: string) => {
     const newCourse: Course = {
@@ -87,6 +100,7 @@ export default function NaviyaApp({ learningProfile }: NaviyaAppProps) {
     const preferredView = learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst' ? 'audio' : 'text';
     setActiveView(preferredView);
     if(preferredView === 'audio' || learningProfile.visualPreference === 'ttsFirst'){
+        // Using a timeout gives React time to render the MainContent component before we call its method
         setTimeout(() => mainContentRef.current?.readAloud(), 200);
     }
   };
@@ -167,6 +181,9 @@ export default function NaviyaApp({ learningProfile }: NaviyaAppProps) {
             <Button onClick={() => setIsTutorOpen(true)} className="shrink-0">
                 <Bot className="mr-2 h-5 w-5" />
                 Ask Naviya AI
+            </Button>
+             <Button onClick={onResetProfile} variant="outline" size="icon" aria-label="Reset Profile">
+                <Settings />
             </Button>
         </div>
         <MainContent
