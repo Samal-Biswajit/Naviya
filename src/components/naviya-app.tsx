@@ -127,10 +127,6 @@ export default function NaviyaApp({ learningProfile, onResetProfile }: NaviyaApp
     setSelectedCourse(course);
     const preferredView = learningProfile.informationPreference === 'listening' || learningProfile.visualPreference === 'ttsFirst' ? 'audio' : 'text';
     setActiveView(preferredView);
-    if(preferredView === 'audio' || learningProfile.visualPreference === 'ttsFirst'){
-        // Using a timeout gives React time to render the MainContent component before we call its method
-        setTimeout(() => mainContentRef.current?.readAloud(), 200);
-    }
   };
 
   useEffect(() => {
